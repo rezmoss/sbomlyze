@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.9.0](https://github.com/rezmoss/sbomlyze/compare/v0.8.1...v0.9.0) (2026-12-06)
+
+
+### ⚠ BREAKING CHANGES
+
+* CISA 2026 compliance scoring, compliance fixes, and release workflow hardening
+
+### Features
+
+* CISA 2026 compliance scoring, compliance fixes, and release workflow hardening ([37b165f](https://github.com/rezmoss/sbomlyze/commit/37b165fe88b29024e3c30825596ba8064ad7e266))
+
 ## [0.8.1](https://github.com/rezmoss/sbomlyze/compare/v0.8.0...v0.8.1) (2026-12-06)
 
 
