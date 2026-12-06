@@ -113,6 +113,9 @@ func parseSPDXData(data []byte) ([]Component, SBOMInfo, error) {
 			comp.Licenses = append(comp.Licenses, lic)
 		} else if lic := spdxLicenseValue(pkg.PackageLicenseDeclared); lic != "" {
 			comp.Licenses = append(comp.Licenses, lic)
+		} else if strings.TrimSpace(pkg.PackageLicenseConcluded) != "" || strings.TrimSpace(pkg.PackageLicenseDeclared) != "" {
+			// NONE/NOASSERTION stated explicitly: no licence, but an explicit unknown
+			comp.LicenseUnknown = true
 		}
 		for _, cs := range pkg.PackageChecksums {
 			comp.Hashes[string(cs.Algorithm)] = cs.Value
@@ -123,6 +126,9 @@ func parseSPDXData(data []byte) ([]Component, SBOMInfo, error) {
 		}
 		if o := pkg.PackageOriginator; comp.Supplier == "" && o != nil && o.Originator != "" && o.Originator != "NOASSERTION" {
 			comp.Supplier = o.Originator
+		}
+		if comp.Supplier == "" && pkg.PackageSupplier != nil && pkg.PackageSupplier.Supplier == "NOASSERTION" {
+			comp.SupplierUnknown = true
 		}
 		if locs := spdxSourceInfoPaths(pkg.PackageSourceInfo); len(locs) > 0 {
 			comp.Locations, comp.PrimaryLocations = locs, locs[:1:1]

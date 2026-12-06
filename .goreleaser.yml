@@ -106,6 +106,19 @@ sboms:
       - "--output"
       - "json=$document"
 
+# Keyless Sigstore signature over checksums.txt -> checksums.txt.sigstore.json.
+# Verifiers (including Cosign-based release checks) look for this exact name.
+signs:
+  - id: checksums-cosign
+    cmd: cosign
+    artifacts: checksum
+    signature: "${artifact}.sigstore.json"
+    args:
+      - sign-blob
+      - "--bundle=${signature}"
+      - "${artifact}"
+      - "--yes"
+
 # Linux packages (.deb, .rpm, .apk)
 nfpms:
   - id: packages

@@ -71,7 +71,7 @@
     "findings": [
       {
         "icon": "🔄",
-        "message": "0 version changes among 3 shared packages — no actual upgrades"
+        "message": "No version changes among 3 shared packages"
       },
       {
         "icon": "⚠️",

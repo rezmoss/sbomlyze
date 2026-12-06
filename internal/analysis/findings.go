@@ -528,6 +528,9 @@ func changesByType(result DiffResult) (changed map[string]int, any map[string]in
 	return changed, any
 }
 
+// osPackageTypes: PURL types of OS package managers
+var osPackageTypes = map[string]bool{"apk": true, "deb": true, "rpm": true, "alpm": true}
+
 // detectStableTypes: "unchanged" only w/ zero changes
 func detectStableTypes(overview DiffOverview, result DiffResult) []Finding {
 	bTypes := overview.Before.Stats.ByType
@@ -556,14 +559,32 @@ func detectStableTypes(overview DiffOverview, result DiffResult) []Finding {
 	byCount(sameCount)
 
 	var findings []Finding
-	if len(stable) > 0 {
-		parts := make([]string, len(stable))
-		for i, t := range stable {
+	// "core system" only fits OS package managers; language/CI ecosystems get a neutral label
+	var system, other []string
+	for _, t := range stable {
+		if osPackageTypes[t] {
+			system = append(system, t)
+		} else {
+			other = append(other, t)
+		}
+	}
+	list := func(types []string) string {
+		parts := make([]string, len(types))
+		for i, t := range types {
 			parts[i] = fmt.Sprintf("%s (%s)", t, fmtCount(bTypes[t]))
 		}
+		return strings.Join(parts, ", ")
+	}
+	if len(system) > 0 {
 		findings = append(findings, Finding{
 			Icon:    "\u2705",
-			Message: fmt.Sprintf("Core system packages stable: %s unchanged", strings.Join(parts, ", ")),
+			Message: fmt.Sprintf("Core system packages stable: %s unchanged", list(system)),
+		})
+	}
+	if len(other) > 0 {
+		findings = append(findings, Finding{
+			Icon:    "\u2705",
+			Message: fmt.Sprintf("Unchanged package types: %s", list(other)),
 		})
 	}
 	for _, t := range sameCount {
@@ -627,7 +648,7 @@ func detectVersionChangeAnalysis(result DiffResult, overview DiffOverview) []Fin
 	if up.occurrences+down.occurrences+unknown.occurrences+none.occurrences == 0 {
 		return []Finding{{
 			Icon:    "\U0001f504",
-			Message: fmt.Sprintf("0 version changes among %s shared packages \u2014 no actual upgrades", fmtCount(shared)),
+			Message: fmt.Sprintf("No version changes among %s shared packages", fmtCount(shared)),
 		}}
 	}
 
