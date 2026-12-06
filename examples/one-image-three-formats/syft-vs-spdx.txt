@@ -25,7 +25,7 @@ Scan Context:
 
 Key Findings:
   💻 OS not recorded in the after SBOM (before: Debian GNU/Linux 12 (bookworm) 12.12)
-  🔄 0 version changes among 150 shared packages — no actual upgrades
+  🔄 No version changes among 150 shared packages
   🙈 Integrity drift checked only 1 of 150 same-version packages; the rest carry no comparable digest
   ✅ Core system packages stable: deb (149) unchanged
 No differences found

@@ -322,80 +322,129 @@
     },
     "cisa": {
       "standard": "CISA",
-      "score": 40,
+      "score": 41,
       "max_score": 100,
-      "passed": 4,
-      "total": 10,
+      "passed": 7,
+      "total": 17,
       "checks": [
         {
           "id": "cisa-name",
           "name": "Component Name",
-          "description": "CISA 2025 Minimum Elements requires a component name for each entry",
+          "description": "CISA 2026 Minimum Elements requires the name assigned to each component by its producer",
           "passed": true,
           "details": "All 150 components"
         },
         {
           "id": "cisa-version",
           "name": "Component Version",
-          "description": "CISA 2025 Minimum Elements requires a version identifier for each component",
+          "description": "CISA 2026 Minimum Elements requires a version identifier for each component (or an explicit unknown)",
           "passed": true,
           "details": "All 150 components"
         },
         {
           "id": "cisa-supplier",
-          "name": "Software Producer",
-          "description": "CISA 2025 Minimum Elements requires identifying the producer of each component",
+          "name": "Component Producer",
+          "description": "CISA 2026 Minimum Elements requires the entity that created each component, or an explicit statement that the producer is unknown",
           "passed": false,
           "details": "149/150 components"
         },
         {
           "id": "cisa-unique-id",
-          "name": "Software Identifiers",
-          "description": "CISA 2025 Minimum Elements requires at least one software identifier per component (PURL and CPE preferred)",
+          "name": "Component Identifiers",
+          "description": "CISA 2026 Minimum Elements requires at least one software identifier per component (PURL and CPE preferred)",
           "passed": true,
           "details": "All 150 components"
         },
         {
           "id": "cisa-dep-relation",
           "name": "Dependency Relationship",
-          "description": "CISA 2025 Minimum Elements requires a dependency graph covering components and their dependencies",
+          "description": "CISA 2026 Minimum Elements requires relationships between components to build a dependency graph",
           "passed": false,
           "details": "148/150 components"
         },
         {
           "id": "cisa-license",
-          "name": "License Information",
-          "description": "CISA 2025 Minimum Elements adds license data per component (an explicit 'unknown' is permitted)",
+          "name": "Component License",
+          "description": "CISA 2026 Minimum Elements requires the licence(s) of each component, or an explicit statement that they are unknown",
           "passed": false,
           "details": "149/150 components"
         },
         {
           "id": "cisa-hash",
-          "name": "Component Hash",
-          "description": "CISA 2025 Minimum Elements adds a cryptographic hash per component where the artifact is available",
+          "name": "Component Hash Value",
+          "description": "CISA 2026 Minimum Elements requires a hex-encoded cryptographic hash of each executable component artifact",
           "passed": false,
           "details": "1/150 components"
         },
         {
-          "id": "cisa-tool",
-          "name": "Tool Name",
-          "description": "CISA 2025 Minimum Elements adds the name of the tool(s) used to generate the SBOM",
-          "passed": true,
-          "details": "syft"
+          "id": "cisa-hash-alg",
+          "name": "Component Hash Algorithm",
+          "description": "CISA 2026 Minimum Elements requires the hash algorithm, which should be NIST-approved (SHA-2 or SHA-3)",
+          "passed": false,
+          "details": "0/150 components"
         },
         {
           "id": "cisa-author",
           "name": "SBOM Author",
-          "description": "CISA 2025 Minimum Elements requires the person or organization that created the SBOM (distinct from the tool)",
+          "description": "CISA 2026 Minimum Elements requires the entity that created the SBOM data (distinct from the tool)",
           "passed": false,
           "details": "missing"
         },
         {
+          "id": "cisa-signature",
+          "name": "SBOM Author Signature",
+          "description": "CISA 2026 Minimum Elements requires a digital signature attributable to the SBOM author",
+          "passed": false,
+          "details": "no embedded signature (detached signatures are not visible in the document)"
+        },
+        {
+          "id": "cisa-format-name",
+          "name": "SBOM Data Format Name",
+          "description": "CISA 2026 Minimum Elements requires the name of the SBOM data format",
+          "passed": true,
+          "details": "Syft JSON"
+        },
+        {
+          "id": "cisa-format-version",
+          "name": "SBOM Data Format Version",
+          "description": "CISA 2026 Minimum Elements requires the version of the SBOM data format",
+          "passed": true,
+          "details": "16.1.12"
+        },
+        {
+          "id": "cisa-context",
+          "name": "SBOM Generation Context",
+          "description": "CISA 2026 Minimum Elements requires the lifecycle phase the SBOM was generated in (e.g. before build, build, after build)",
+          "passed": false,
+          "details": "missing (Syft JSON 16.1.12 has no lifecycle field)"
+        },
+        {
           "id": "cisa-timestamp",
           "name": "SBOM Timestamp",
-          "description": "CISA 2025 Minimum Elements requires an ISO 8601 timestamp of SBOM creation",
+          "description": "CISA 2026 Minimum Elements requires the date and time of the most recent SBOM update (RFC 9557)",
           "passed": false,
           "details": "missing"
+        },
+        {
+          "id": "cisa-tool",
+          "name": "SBOM Tool Name",
+          "description": "CISA 2026 Minimum Elements requires the name of the tool used to generate the SBOM",
+          "passed": true,
+          "details": "syft"
+        },
+        {
+          "id": "cisa-tool-version",
+          "name": "SBOM Tool Version",
+          "description": "CISA 2026 Minimum Elements requires the version of the tool used to generate the SBOM",
+          "passed": true,
+          "details": "1.56.0"
+        },
+        {
+          "id": "cisa-sbom-version",
+          "name": "SBOM Version",
+          "description": "CISA 2026 Minimum Elements requires a version identifier for the SBOM document itself",
+          "passed": false,
+          "details": "missing (Syft JSON 16.1.12 has no document version field)"
         }
       ]
     },

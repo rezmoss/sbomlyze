@@ -1,25 +1,25 @@
 <!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>One image, three formats — sbomlyze</title>
-<meta name=description content="The same nginx image as Syft JSON, CycloneDX and SPDX diffs to nothing in every pairing, while their compliance scores differ: NTIA 57, 71 and 71."><link rel=canonical href=https://sbomlyze.com/examples/one-image-three-formats/><meta name=sbomlyze-version content="v0.8.1"><meta property="og:title" content="One image, three formats — sbomlyze"><meta property="og:description" content="The same nginx image as Syft JSON, CycloneDX and SPDX diffs to nothing in every pairing, while their compliance scores differ: NTIA 57, 71 and 71."><meta property="og:url" content="https://sbomlyze.com/examples/one-image-three-formats/"><meta property="og:type" content="website"><link rel=icon href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%234ade80'/%3E%3C/svg%3E"><link rel=preconnect href=https://fonts.googleapis.com><link rel=preconnect href=https://fonts.gstatic.com crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel=stylesheet><link rel=stylesheet href=/css/main.min.529c37046575bbd2c42eba5e324f8625737caa20f21aef7616660f878a6a1c3a.css></head><body><header class=site-header><div class=header-inner><a class=brand href=/><span class=brand-name>sbomlyze</span>
+<meta name=description content="The same nginx image as Syft JSON, CycloneDX and SPDX diffs to nothing in every pairing, while their compliance scores differ: NTIA 57, 71 and 71."><link rel=canonical href=https://sbomlyze.com/examples/one-image-three-formats/><meta name=sbomlyze-version content="v0.9.0"><meta property="og:title" content="One image, three formats — sbomlyze"><meta property="og:description" content="The same nginx image as Syft JSON, CycloneDX and SPDX diffs to nothing in every pairing, while their compliance scores differ: NTIA 57, 71 and 71."><meta property="og:url" content="https://sbomlyze.com/examples/one-image-three-formats/"><meta property="og:type" content="website"><link rel=icon href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%234ade80'/%3E%3C/svg%3E"><link rel=preconnect href=https://fonts.googleapis.com><link rel=preconnect href=https://fonts.gstatic.com crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel=stylesheet><link rel=stylesheet href=/css/main.min.529c37046575bbd2c42eba5e324f8625737caa20f21aef7616660f878a6a1c3a.css></head><body><header class=site-header><div class=header-inner><a class=brand href=/><span class=brand-name>sbomlyze</span>
 <span class=brand-dot></span></a><nav class=nav><a class=nav-link href=/examples/>Examples</a>
 <a class=nav-link href=/integrity-drift/>Integrity drift</a>
 <a class=nav-link href=/action/>GitHub Action</a>
 <a class=nav-link href=/cli/>CLI reference</a>
 <a class=nav-link href=/compliance/>Compliance</a>
 <a class=nav-link href=/install/>Install</a>
-<a class=nav-link href=/changelog/>Changelog</a></nav><div class=header-meta><span class=header-version>v0.8.1</span>
-<a class=btn-gh href=https://github.com/rezmoss/sbomlyze>GitHub ★ 27</a></div></div></header><section class="section-hero bb"><div class=container-md><div class=eyebrow>Example 7 of 8 · real output · sbomlyze v0.8.1</div><h1 class=h-page style=max-width:26ch>One image, three formats</h1><p class=lead-md style="max-width:68ch;margin:22px 0 0">The same nginx image as Syft JSON, CycloneDX and SPDX diffs to nothing in every pairing, while their compliance scores differ: NTIA 57, 71 and 71.</p><div style=display:flex;gap:8px;flex-wrap:wrap;margin-top:24px><span class=pill>container</span><span class=pill>deb</span>
+<a class=nav-link href=/changelog/>Changelog</a></nav><div class=header-meta><span class=header-version>v0.9.0</span>
+<a class=btn-gh href=https://github.com/rezmoss/sbomlyze>GitHub ★ 27</a></div></div></header><section class="section-hero bb"><div class=container-md><div class=eyebrow>Example 7 of 8 · real output · sbomlyze v0.9.0</div><h1 class=h-page style=max-width:26ch>One image, three formats</h1><p class=lead-md style="max-width:68ch;margin:22px 0 0">The same nginx image as Syft JSON, CycloneDX and SPDX diffs to nothing in every pairing, while their compliance scores differ: NTIA 57, 71 and 71.</p><div style=display:flex;gap:8px;flex-wrap:wrap;margin-top:24px><span class=pill>container</span><span class=pill>deb</span>
 <span class=tag>Cross-format diff</span><span class=tag>Compliance scoring</span><span class=tag>Format conversion</span></div><div id=stale class="callout callout-amber" style=display:none;margin-top:24px></div></div></section><section class=section-md><div class="container-md doc-body"><h2>What happened</h2><p>Teams end up with SBOMs in more than one format. Diffed naively, the same image looks different in each:
 CycloneDX lists files as components, SPDX folds license names into <code>LicenseRef-</code> ids, and only some
 formats record file ownership or the OS. sbomlyze reads each one into the same model, so the three
 versions of one scan compare as identical.</p><p>They are not equally complete, though. The same scan scores differently against the NTIA, CISA and BSI
 minimum elements depending on the output format: Syft JSON has no document timestamp, which costs it the
 NTIA timestamp check. Other checks differ too: the SPDX carries a supplier for 74 of the 150 packages,
-the Syft JSON and CycloneDX for 149. The per-check results are in the full output.</p><div class=callout style="margin:24px 0"><strong>What this does not prove.</strong> A score measures which minimum elements the document carries, not whether the data in them is right.</div><h2>Inputs</h2><p>Generated once with Syft 1.56.0, linux/amd64, and kept unchanged in <a href=https://github.com/rezmoss/sbomlyze/tree/v0.8.1/testdata/showcase><code>testdata/showcase</code></a> in the repository. Every sbomlyze release re-runs the commands below on these exact files.</p><div class=codebox style="margin:18px 0"><div class=codebox-head>nginx:1.28.0, built 8 Dec 2025</div><pre class=codebox-pre style=white-space:pre-wrap;word-break:break-all>syft scan registry:index.docker.io/library/nginx@sha256:3b03dfd827515a07ccf4946000f0bbdd2a4fb6aca7499249fcb6b1f9726823d6 -o syft-json=nginx-1.28.0-dec.syft.json
+the Syft JSON and CycloneDX for 149. The per-check results are in the full output.</p><div class=callout style="margin:24px 0"><strong>What this does not prove.</strong> A score measures which minimum elements the document carries, not whether the data in them is right.</div><h2>Inputs</h2><p>Generated once with Syft 1.56.0, linux/amd64, and kept unchanged in <a href=https://github.com/rezmoss/sbomlyze/tree/v0.9.0/testdata/showcase><code>testdata/showcase</code></a> in the repository. Every sbomlyze release re-runs the commands below on these exact files.</p><div class=codebox style="margin:18px 0"><div class=codebox-head>nginx:1.28.0, built 8 Dec 2025</div><pre class=codebox-pre style=white-space:pre-wrap;word-break:break-all>syft scan registry:index.docker.io/library/nginx@sha256:3b03dfd827515a07ccf4946000f0bbdd2a4fb6aca7499249fcb6b1f9726823d6 -o syft-json=nginx-1.28.0-dec.syft.json
 syft scan registry:index.docker.io/library/nginx@sha256:3b03dfd827515a07ccf4946000f0bbdd2a4fb6aca7499249fcb6b1f9726823d6 -o cyclonedx-json=nginx-1.28.0-dec.cdx.json
 syft scan registry:index.docker.io/library/nginx@sha256:3b03dfd827515a07ccf4946000f0bbdd2a4fb6aca7499249fcb6b1f9726823d6 -o spdx-json=nginx-1.28.0-dec.spdx.json
-</pre><div style="padding:0 24px 18px;font:13px/1.8 var(--mono)"><a href=https://github.com/rezmoss/sbomlyze/raw/v0.8.1/testdata/showcase/nginx-1.28.0-dec.syft.json>nginx-1.28.0-dec.syft.json</a> <span class=c-gray title="sha256 24e6c51001f42fd39880e9cf3298029c590b254c2b0a4e4765c82575be4ac0e7">24e6c51001f4…</span>&nbsp;&nbsp; <a href=https://github.com/rezmoss/sbomlyze/raw/v0.8.1/testdata/showcase/nginx-1.28.0-dec.cdx.json>nginx-1.28.0-dec.cdx.json</a> <span class=c-gray title="sha256 6c0464290725353fd61f0385762632780d915b22628dc4124e63dfd5fcd8d977">6c0464290725…</span>&nbsp;&nbsp; <a href=https://github.com/rezmoss/sbomlyze/raw/v0.8.1/testdata/showcase/nginx-1.28.0-dec.spdx.json>nginx-1.28.0-dec.spdx.json</a> <span class=c-gray title="sha256 9dee7703cc4d71b1564bd0f30876ce5006804ad6b4b3712d4272219c6e784efa">9dee7703cc4d…</span>&nbsp;&nbsp;</div></div><h2>Output</h2><h3 id=syft-vs-cdx>Syft JSON vs CycloneDX</h3><div class=term style="margin:14px 0"><div class=term-bar><span class=term-dot></span><span class=term-dot></span><span class=term-dot></span>
+</pre><div style="padding:0 24px 18px;font:13px/1.8 var(--mono)"><a href=https://github.com/rezmoss/sbomlyze/raw/v0.9.0/testdata/showcase/nginx-1.28.0-dec.syft.json>nginx-1.28.0-dec.syft.json</a> <span class=c-gray title="sha256 24e6c51001f42fd39880e9cf3298029c590b254c2b0a4e4765c82575be4ac0e7">24e6c51001f4…</span>&nbsp;&nbsp; <a href=https://github.com/rezmoss/sbomlyze/raw/v0.9.0/testdata/showcase/nginx-1.28.0-dec.cdx.json>nginx-1.28.0-dec.cdx.json</a> <span class=c-gray title="sha256 6c0464290725353fd61f0385762632780d915b22628dc4124e63dfd5fcd8d977">6c0464290725…</span>&nbsp;&nbsp; <a href=https://github.com/rezmoss/sbomlyze/raw/v0.9.0/testdata/showcase/nginx-1.28.0-dec.spdx.json>nginx-1.28.0-dec.spdx.json</a> <span class=c-gray title="sha256 9dee7703cc4d71b1564bd0f30876ce5006804ad6b4b3712d4272219c6e784efa">9dee7703cc4d…</span>&nbsp;&nbsp;</div></div><h2>Output</h2><h3 id=syft-vs-cdx>Syft JSON vs CycloneDX</h3><div class=term style="margin:14px 0"><div class=term-bar><span class=term-dot></span><span class=term-dot></span><span class=term-dot></span>
 <span class=term-title>$ sbomlyze nginx-1.28.0-dec.syft.json nginx-1.28.0-dec.cdx.json · exit 0</span></div><pre class=term-pre style=max-height:560px;overflow:auto;white-space:pre-wrap>Key Findings:
-  🔄 0 version changes among 150 shared packages — no actual upgrades
+  🔄 No version changes among 150 shared packages
   🙈 Integrity drift checked only 0 of 150 same-version packages; the rest carry no comparable digest
   ✅ Core system packages stable: deb (149) unchanged
 No differences found</pre></div><details style="margin:4px 0 12px"><summary>Full text output (31 lines)</summary><pre class=codebox-pre style=max-height:640px;overflow:auto>
@@ -48,14 +48,25 @@ Scan Context:
   Scan Scope:             squashed                (none)
 
 Key Findings:
-  🔄 0 version changes among 150 shared packages — no actual upgrades
+  🔄 No version changes among 150 shared packages
   🙈 Integrity drift checked only 0 of 150 same-version packages; the rest carry no comparable digest
   ✅ Core system packages stable: deb (149) unchanged
 No differences found
-</pre></details><p class=note-sm><a href=/examples/one-image-three-formats/syft-vs-cdx.txt>text</a> (2 KB)</p><h3 id=syft-vs-spdx>Syft JSON vs SPDX</h3><div class=term style="margin:14px 0"><div class=term-bar><span class=term-dot></span><span class=term-dot></span><span class=term-dot></span>
+</pre></details><p class=note-sm><a href=/examples/one-image-three-formats/syft-vs-cdx.txt>text</a> (2 KB)</p><details style="margin:10px 0 24px"><summary>Changed since the previous release</summary><pre class=codebox-pre style=max-height:420px;overflow:auto>--- previous release
+&#43;&#43;&#43; this release
+@@ -24,7 &#43;24,7 @@
+   Scan Scope:             squashed                (none)
+ 
+ Key Findings:
+-  🔄 0 version changes among 150 shared packages — no actual upgrades
+&#43;  🔄 No version changes among 150 shared packages
+   🙈 Integrity drift checked only 0 of 150 same-version packages; the rest carry no comparable digest
+   ✅ Core system packages stable: deb (149) unchanged
+ No differences found
+</pre></details><h3 id=syft-vs-spdx>Syft JSON vs SPDX</h3><div class=term style="margin:14px 0"><div class=term-bar><span class=term-dot></span><span class=term-dot></span><span class=term-dot></span>
 <span class=term-title>$ sbomlyze nginx-1.28.0-dec.syft.json nginx-1.28.0-dec.spdx.json · exit 0</span></div><pre class=term-pre style=max-height:560px;overflow:auto;white-space:pre-wrap>Key Findings:
   💻 OS not recorded in the after SBOM (before: Debian GNU/Linux 12 (bookworm) 12.12)
-  🔄 0 version changes among 150 shared packages — no actual upgrades
+  🔄 No version changes among 150 shared packages
   🙈 Integrity drift checked only 1 of 150 same-version packages; the rest carry no comparable digest
   ✅ Core system packages stable: deb (149) unchanged
 No differences found</pre></div><details style="margin:4px 0 12px"><summary>Full text output (32 lines)</summary><pre class=codebox-pre style=max-height:640px;overflow:auto>
@@ -85,14 +96,25 @@ Scan Context:
 
 Key Findings:
   💻 OS not recorded in the after SBOM (before: Debian GNU/Linux 12 (bookworm) 12.12)
-  🔄 0 version changes among 150 shared packages — no actual upgrades
+  🔄 No version changes among 150 shared packages
   🙈 Integrity drift checked only 1 of 150 same-version packages; the rest carry no comparable digest
   ✅ Core system packages stable: deb (149) unchanged
 No differences found
-</pre></details><p class=note-sm><a href=/examples/one-image-three-formats/syft-vs-spdx.txt>text</a> (2 KB)</p><h3 id=cdx-vs-spdx>CycloneDX vs SPDX</h3><div class=term style="margin:14px 0"><div class=term-bar><span class=term-dot></span><span class=term-dot></span><span class=term-dot></span>
+</pre></details><p class=note-sm><a href=/examples/one-image-three-formats/syft-vs-spdx.txt>text</a> (2 KB)</p><details style="margin:10px 0 24px"><summary>Changed since the previous release</summary><pre class=codebox-pre style=max-height:420px;overflow:auto>--- previous release
+&#43;&#43;&#43; this release
+@@ -25,7 &#43;25,7 @@
+ 
+ Key Findings:
+   💻 OS not recorded in the after SBOM (before: Debian GNU/Linux 12 (bookworm) 12.12)
+-  🔄 0 version changes among 150 shared packages — no actual upgrades
+&#43;  🔄 No version changes among 150 shared packages
+   🙈 Integrity drift checked only 1 of 150 same-version packages; the rest carry no comparable digest
+   ✅ Core system packages stable: deb (149) unchanged
+ No differences found
+</pre></details><h3 id=cdx-vs-spdx>CycloneDX vs SPDX</h3><div class=term style="margin:14px 0"><div class=term-bar><span class=term-dot></span><span class=term-dot></span><span class=term-dot></span>
 <span class=term-title>$ sbomlyze nginx-1.28.0-dec.cdx.json nginx-1.28.0-dec.spdx.json · exit 0</span></div><pre class=term-pre style=max-height:560px;overflow:auto;white-space:pre-wrap>Key Findings:
   💻 OS not recorded in the after SBOM (before: Debian GNU/Linux 12 (bookworm) 12.12)
-  🔄 0 version changes among 150 shared packages — no actual upgrades
+  🔄 No version changes among 150 shared packages
   🙈 Integrity drift checked only 0 of 150 same-version packages; the rest carry no comparable digest
   ✅ Core system packages stable: deb (149) unchanged
 No differences found</pre></div><details style="margin:4px 0 12px"><summary>Full text output (28 lines)</summary><pre class=codebox-pre style=max-height:640px;overflow:auto>
@@ -118,14 +140,25 @@ Data Quality:
 
 Key Findings:
   💻 OS not recorded in the after SBOM (before: Debian GNU/Linux 12 (bookworm) 12.12)
-  🔄 0 version changes among 150 shared packages — no actual upgrades
+  🔄 No version changes among 150 shared packages
   🙈 Integrity drift checked only 0 of 150 same-version packages; the rest carry no comparable digest
   ✅ Core system packages stable: deb (149) unchanged
 No differences found
-</pre></details><p class=note-sm><a href=/examples/one-image-three-formats/cdx-vs-spdx.txt>text</a> (2 KB)</p><h3 id=compliance-syft>Compliance of the Syft JSON</h3><div class=term style="margin:14px 0"><div class=term-bar><span class=term-dot></span><span class=term-dot></span><span class=term-dot></span>
+</pre></details><p class=note-sm><a href=/examples/one-image-three-formats/cdx-vs-spdx.txt>text</a> (2 KB)</p><details style="margin:10px 0 24px"><summary>Changed since the previous release</summary><pre class=codebox-pre style=max-height:420px;overflow:auto>--- previous release
+&#43;&#43;&#43; this release
+@@ -21,7 &#43;21,7 @@
+ 
+ Key Findings:
+   💻 OS not recorded in the after SBOM (before: Debian GNU/Linux 12 (bookworm) 12.12)
+-  🔄 0 version changes among 150 shared packages — no actual upgrades
+&#43;  🔄 No version changes among 150 shared packages
+   🙈 Integrity drift checked only 0 of 150 same-version packages; the rest carry no comparable digest
+   ✅ Core system packages stable: deb (149) unchanged
+ No differences found
+</pre></details><h3 id=compliance-syft>Compliance of the Syft JSON</h3><div class=term style="margin:14px 0"><div class=term-bar><span class=term-dot></span><span class=term-dot></span><span class=term-dot></span>
 <span class=term-title>$ sbomlyze nginx-1.28.0-dec.syft.json --compliance · exit 0</span></div><pre class=term-pre style=max-height:560px;overflow:auto;white-space:pre-wrap>🟠 NTIA Compliance   Score: 57/100 (4/7 checks passed)
-🔴 CISA Compliance   Score: 40/100 (4/10 checks passed)
-🔴 BSI-TR-03183 Compliance   Score: 33/100 (3/9 checks passed)</pre></div><details style="margin:4px 0 12px"><summary>Full text output (111 lines)</summary><pre class=codebox-pre style=max-height:640px;overflow:auto>
+🔴 CISA Compliance   Score: 41/100 (7/17 checks passed)
+🔴 BSI-TR-03183 Compliance   Score: 33/100 (3/9 checks passed)</pre></div><details style="margin:4px 0 12px"><summary>Full text output (122 lines)</summary><pre class=codebox-pre style=max-height:640px;overflow:auto>
 Scan Context:
   Tool:               syft 1.56.0
   Schema:             16.1.12
@@ -195,24 +228,35 @@ Score: 57/100 (4/7 checks passed)
 
 🔴 CISA Compliance
 ========================================
-Score: 40/100 (4/10 checks passed)
+Score: 41/100 (7/17 checks passed)
 
   ✅ Component Name                 All 150 components
   ✅ Component Version              All 150 components
-  ❌ Software Producer              149/150 components
-     CISA 2025 Minimum Elements requires identifying the producer of each component
-  ✅ Software Identifiers           All 150 components
+  ❌ Component Producer             149/150 components
+     CISA 2026 Minimum Elements requires the entity that created each component, or an explicit statement that the producer is unknown
+  ✅ Component Identifiers          All 150 components
   ❌ Dependency Relationship        148/150 components
-     CISA 2025 Minimum Elements requires a dependency graph covering components and their dependencies
-  ❌ License Information            149/150 components
-     CISA 2025 Minimum Elements adds license data per component (an explicit &#39;unknown&#39; is permitted)
-  ❌ Component Hash                 1/150 components
-     CISA 2025 Minimum Elements adds a cryptographic hash per component where the artifact is available
-  ✅ Tool Name                      syft
+     CISA 2026 Minimum Elements requires relationships between components to build a dependency graph
+  ❌ Component License              149/150 components
+     CISA 2026 Minimum Elements requires the licence(s) of each component, or an explicit statement that they are unknown
+  ❌ Component Hash Value           1/150 components
+     CISA 2026 Minimum Elements requires a hex-encoded cryptographic hash of each executable component artifact
+  ❌ Component Hash Algorithm       0/150 components
+     CISA 2026 Minimum Elements requires the hash algorithm, which should be NIST-approved (SHA-2 or SHA-3)
   ❌ SBOM Author                    missing
-     CISA 2025 Minimum Elements requires the person or organization that created the SBOM (distinct from the tool)
+     CISA 2026 Minimum Elements requires the entity that created the SBOM data (distinct from the tool)
+  ❌ SBOM Author Signature          no embedded signature (detached signatures are not visible in the document)
+     CISA 2026 Minimum Elements requires a digital signature attributable to the SBOM author
+  ✅ SBOM Data Format Name          Syft JSON
+  ✅ SBOM Data Format Version       16.1.12
+  ❌ SBOM Generation Context        missing (Syft JSON 16.1.12 has no lifecycle field)
+     CISA 2026 Minimum Elements requires the lifecycle phase the SBOM was generated in (e.g. before build, build, after build)
   ❌ SBOM Timestamp                 missing
-     CISA 2025 Minimum Elements requires an ISO 8601 timestamp of SBOM creation
+     CISA 2026 Minimum Elements requires the date and time of the most recent SBOM update (RFC 9557)
+  ✅ SBOM Tool Name                 syft
+  ✅ SBOM Tool Version              1.56.0
+  ❌ SBOM Version                   missing (Syft JSON 16.1.12 has no document version field)
+     CISA 2026 Minimum Elements requires a version identifier for the SBOM document itself
 
 🔴 BSI-TR-03183 Compliance
 ========================================
@@ -235,10 +279,60 @@ Score: 33/100 (3/9 checks passed)
      BSI TR-03183-2 §5.2.1 requires the date/time of SBOM compilation
 
 📊 Overall Compliance Score: 43/100
-</pre></details><p class=note-sm><a href=/examples/one-image-three-formats/compliance-syft.txt>text</a> (5 KB) · <a href=/examples/one-image-three-formats/compliance-syft.json>json</a> (16 KB)</p><h3 id=compliance-cdx>Compliance of the CycloneDX</h3><div class=term style="margin:14px 0"><div class=term-bar><span class=term-dot></span><span class=term-dot></span><span class=term-dot></span>
+</pre></details><p class=note-sm><a href=/examples/one-image-three-formats/compliance-syft.txt>text</a> (6 KB) · <a href=/examples/one-image-three-formats/compliance-syft.json>json</a> (18 KB)</p><details style="margin:10px 0 24px"><summary>Changed since the previous release</summary><pre class=codebox-pre style=max-height:420px;overflow:auto>--- previous release
+&#43;&#43;&#43; this release
+@@ -68,24 &#43;68,35 @@
+ 
+ 🔴 CISA Compliance
+ ========================================
+-Score: 40/100 (4/10 checks passed)
+&#43;Score: 41/100 (7/17 checks passed)
+ 
+   ✅ Component Name                 All 150 components
+   ✅ Component Version              All 150 components
+-  ❌ Software Producer              149/150 components
+-     CISA 2025 Minimum Elements requires identifying the producer of each component
+-  ✅ Software Identifiers           All 150 components
+&#43;  ❌ Component Producer             149/150 components
+&#43;     CISA 2026 Minimum Elements requires the entity that created each component, or an explicit statement that the producer is unknown
+&#43;  ✅ Component Identifiers          All 150 components
+   ❌ Dependency Relationship        148/150 components
+-     CISA 2025 Minimum Elements requires a dependency graph covering components and their dependencies
+-  ❌ License Information            149/150 components
+-     CISA 2025 Minimum Elements adds license data per component (an explicit &#39;unknown&#39; is permitted)
+-  ❌ Component Hash                 1/150 components
+-     CISA 2025 Minimum Elements adds a cryptographic hash per component where the artifact is available
+-  ✅ Tool Name                      syft
+&#43;     CISA 2026 Minimum Elements requires relationships between components to build a dependency graph
+&#43;  ❌ Component License              149/150 components
+&#43;     CISA 2026 Minimum Elements requires the licence(s) of each component, or an explicit statement that they are unknown
+&#43;  ❌ Component Hash Value           1/150 components
+&#43;     CISA 2026 Minimum Elements requires a hex-encoded cryptographic hash of each executable component artifact
+&#43;  ❌ Component Hash Algorithm       0/150 components
+&#43;     CISA 2026 Minimum Elements requires the hash algorithm, which should be NIST-approved (SHA-2 or SHA-3)
+   ❌ SBOM Author                    missing
+-     CISA 2025 Minimum Elements requires the person or organization that created the SBOM (distinct from the tool)
+&#43;     CISA 2026 Minimum Elements requires the entity that created the SBOM data (distinct from the tool)
+&#43;  ❌ SBOM Author Signature          no embedded signature (detached signatures are not visible in the document)
+&#43;     CISA 2026 Minimum Elements requires a digital signature attributable to the SBOM author
+&#43;  ✅ SBOM Data Format Name          Syft JSON
+&#43;  ✅ SBOM Data Format Version       16.1.12
+&#43;  ❌ SBOM Generation Context        missing (Syft JSON 16.1.12 has no lifecycle field)
+&#43;     CISA 2026 Minimum Elements requires the lifecycle phase the SBOM was generated in (e.g. before build, build, after build)
+   ❌ SBOM Timestamp                 missing
+-     CISA 2025 Minimum Elements requires an ISO 8601 timestamp of SBOM creation
+&#43;     CISA 2026 Minimum Elements requires the date and time of the most recent SBOM update (RFC 9557)
+&#43;  ✅ SBOM Tool Name                 syft
+&#43;  ✅ SBOM Tool Version              1.56.0
+&#43;  ❌ SBOM Version                   missing (Syft JSON 16.1.12 has no document version field)
+&#43;     CISA 2026 Minimum Elements requires a version identifier for the SBOM document itself
+ 
+ 🔴 BSI-TR-03183 Compliance
+ ========================================
+</pre></details><h3 id=compliance-cdx>Compliance of the CycloneDX</h3><div class=term style="margin:14px 0"><div class=term-bar><span class=term-dot></span><span class=term-dot></span><span class=term-dot></span>
 <span class=term-title>$ sbomlyze nginx-1.28.0-dec.cdx.json --compliance · exit 0</span></div><pre class=term-pre style=max-height:560px;overflow:auto;white-space:pre-wrap>🟡 NTIA Compliance   Score: 71/100 (5/7 checks passed)
-🟠 CISA Compliance   Score: 50/100 (5/10 checks passed)
-🔴 BSI-TR-03183 Compliance   Score: 44/100 (4/9 checks passed)</pre></div><details style="margin:4px 0 12px"><summary>Full text output (105 lines)</summary><pre class=codebox-pre style=max-height:640px;overflow:auto>
+🟠 CISA Compliance   Score: 52/100 (9/17 checks passed)
+🔴 BSI-TR-03183 Compliance   Score: 44/100 (4/9 checks passed)</pre></div><details style="margin:4px 0 12px"><summary>Full text output (115 lines)</summary><pre class=codebox-pre style=max-height:640px;overflow:auto>
 Scan Context:
   Tool:               syft 1.56.0
   Source Type:        container
@@ -304,23 +398,33 @@ Score: 71/100 (5/7 checks passed)
 
 🟠 CISA Compliance
 ========================================
-Score: 50/100 (5/10 checks passed)
+Score: 52/100 (9/17 checks passed)
 
   ✅ Component Name                 All 150 components
   ✅ Component Version              All 150 components
-  ❌ Software Producer              149/150 components
-     CISA 2025 Minimum Elements requires identifying the producer of each component
-  ✅ Software Identifiers           All 150 components
+  ❌ Component Producer             149/150 components
+     CISA 2026 Minimum Elements requires the entity that created each component, or an explicit statement that the producer is unknown
+  ✅ Component Identifiers          All 150 components
   ❌ Dependency Relationship        148/150 components
-     CISA 2025 Minimum Elements requires a dependency graph covering components and their dependencies
-  ❌ License Information            149/150 components
-     CISA 2025 Minimum Elements adds license data per component (an explicit &#39;unknown&#39; is permitted)
-  ❌ Component Hash                 0/150 components
-     CISA 2025 Minimum Elements adds a cryptographic hash per component where the artifact is available
-  ✅ Tool Name                      syft
+     CISA 2026 Minimum Elements requires relationships between components to build a dependency graph
+  ❌ Component License              149/150 components
+     CISA 2026 Minimum Elements requires the licence(s) of each component, or an explicit statement that they are unknown
+  ❌ Component Hash Value           0/150 components
+     CISA 2026 Minimum Elements requires a hex-encoded cryptographic hash of each executable component artifact
+  ❌ Component Hash Algorithm       0/150 components
+     CISA 2026 Minimum Elements requires the hash algorithm, which should be NIST-approved (SHA-2 or SHA-3)
   ❌ SBOM Author                    missing
-     CISA 2025 Minimum Elements requires the person or organization that created the SBOM (distinct from the tool)
+     CISA 2026 Minimum Elements requires the entity that created the SBOM data (distinct from the tool)
+  ❌ SBOM Author Signature          no embedded signature (detached signatures are not visible in the document)
+     CISA 2026 Minimum Elements requires a digital signature attributable to the SBOM author
+  ✅ SBOM Data Format Name          CycloneDX
+  ✅ SBOM Data Format Version       1.7
+  ❌ SBOM Generation Context        missing (metadata.lifecycles)
+     CISA 2026 Minimum Elements requires the lifecycle phase the SBOM was generated in (e.g. before build, build, after build)
   ✅ SBOM Timestamp                 2026-11-08T20:24:45-05:00
+  ✅ SBOM Tool Name                 syft
+  ✅ SBOM Tool Version              1.56.0
+  ✅ SBOM Version                   1
 
 🔴 BSI-TR-03183 Compliance
 ========================================
@@ -342,10 +446,57 @@ Score: 44/100 (4/9 checks passed)
   ✅ SBOM Timestamp                 2026-11-08T20:24:45-05:00
 
 📊 Overall Compliance Score: 55/100
-</pre></details><p class=note-sm><a href=/examples/one-image-three-formats/compliance-cdx.txt>text</a> (5 KB) · <a href=/examples/one-image-three-formats/compliance-cdx.json>json</a> (15 KB)</p><h3 id=compliance-spdx>Compliance of the SPDX</h3><div class=term style="margin:14px 0"><div class=term-bar><span class=term-dot></span><span class=term-dot></span><span class=term-dot></span>
+</pre></details><p class=note-sm><a href=/examples/one-image-three-formats/compliance-cdx.txt>text</a> (5 KB) · <a href=/examples/one-image-three-formats/compliance-cdx.json>json</a> (17 KB)</p><details style="margin:10px 0 24px"><summary>Changed since the previous release</summary><pre class=codebox-pre style=max-height:420px;overflow:auto>--- previous release
+&#43;&#43;&#43; this release
+@@ -64,23 &#43;64,33 @@
+ 
+ 🟠 CISA Compliance
+ ========================================
+-Score: 50/100 (5/10 checks passed)
+&#43;Score: 52/100 (9/17 checks passed)
+ 
+   ✅ Component Name                 All 150 components
+   ✅ Component Version              All 150 components
+-  ❌ Software Producer              149/150 components
+-     CISA 2025 Minimum Elements requires identifying the producer of each component
+-  ✅ Software Identifiers           All 150 components
+&#43;  ❌ Component Producer             149/150 components
+&#43;     CISA 2026 Minimum Elements requires the entity that created each component, or an explicit statement that the producer is unknown
+&#43;  ✅ Component Identifiers          All 150 components
+   ❌ Dependency Relationship        148/150 components
+-     CISA 2025 Minimum Elements requires a dependency graph covering components and their dependencies
+-  ❌ License Information            149/150 components
+-     CISA 2025 Minimum Elements adds license data per component (an explicit &#39;unknown&#39; is permitted)
+-  ❌ Component Hash                 0/150 components
+-     CISA 2025 Minimum Elements adds a cryptographic hash per component where the artifact is available
+-  ✅ Tool Name                      syft
+&#43;     CISA 2026 Minimum Elements requires relationships between components to build a dependency graph
+&#43;  ❌ Component License              149/150 components
+&#43;     CISA 2026 Minimum Elements requires the licence(s) of each component, or an explicit statement that they are unknown
+&#43;  ❌ Component Hash Value           0/150 components
+&#43;     CISA 2026 Minimum Elements requires a hex-encoded cryptographic hash of each executable component artifact
+&#43;  ❌ Component Hash Algorithm       0/150 components
+&#43;     CISA 2026 Minimum Elements requires the hash algorithm, which should be NIST-approved (SHA-2 or SHA-3)
+   ❌ SBOM Author                    missing
+-     CISA 2025 Minimum Elements requires the person or organization that created the SBOM (distinct from the tool)
+&#43;     CISA 2026 Minimum Elements requires the entity that created the SBOM data (distinct from the tool)
+&#43;  ❌ SBOM Author Signature          no embedded signature (detached signatures are not visible in the document)
+&#43;     CISA 2026 Minimum Elements requires a digital signature attributable to the SBOM author
+&#43;  ✅ SBOM Data Format Name          CycloneDX
+&#43;  ✅ SBOM Data Format Version       1.7
+&#43;  ❌ SBOM Generation Context        missing (metadata.lifecycles)
+&#43;     CISA 2026 Minimum Elements requires the lifecycle phase the SBOM was generated in (e.g. before build, build, after build)
+   ✅ SBOM Timestamp                 2026-11-08T20:24:45-05:00
+&#43;  ✅ SBOM Tool Name                 syft
+&#43;  ✅ SBOM Tool Version              1.56.0
+&#43;  ✅ SBOM Version                   1
+ 
+ 🔴 BSI-TR-03183 Compliance
+ ========================================
+</pre></details><h3 id=compliance-spdx>Compliance of the SPDX</h3><div class=term style="margin:14px 0"><div class=term-bar><span class=term-dot></span><span class=term-dot></span><span class=term-dot></span>
 <span class=term-title>$ sbomlyze nginx-1.28.0-dec.spdx.json --compliance · exit 0</span></div><pre class=term-pre style=max-height:560px;overflow:auto;white-space:pre-wrap>🟡 NTIA Compliance   Score: 71/100 (5/7 checks passed)
-🟠 CISA Compliance   Score: 60/100 (6/10 checks passed)
-🔴 BSI-TR-03183 Compliance   Score: 44/100 (4/9 checks passed)</pre></div><details style="margin:4px 0 12px"><summary>Full text output (101 lines)</summary><pre class=codebox-pre style=max-height:640px;overflow:auto>
+🟠 CISA Compliance   Score: 64/100 (11/17 checks passed)
+🔴 BSI-TR-03183 Compliance   Score: 44/100 (4/9 checks passed)</pre></div><details style="margin:4px 0 12px"><summary>Full text output (110 lines)</summary><pre class=codebox-pre style=max-height:640px;overflow:auto>
 Scan Context:
   Tool:               syft 1.56.0
   Source Type:        image
@@ -408,22 +559,31 @@ Score: 71/100 (5/7 checks passed)
 
 🟠 CISA Compliance
 ========================================
-Score: 60/100 (6/10 checks passed)
+Score: 64/100 (11/17 checks passed)
 
   ✅ Component Name                 All 150 components
   ✅ Component Version              All 150 components
-  ❌ Software Producer              74/150 components
-     CISA 2025 Minimum Elements requires identifying the producer of each component
-  ✅ Software Identifiers           All 150 components
+  ✅ Component Producer             All 150 components (76 explicitly unknown)
+  ✅ Component Identifiers          All 150 components
   ❌ Dependency Relationship        148/150 components
-     CISA 2025 Minimum Elements requires a dependency graph covering components and their dependencies
-  ❌ License Information            149/150 components
-     CISA 2025 Minimum Elements adds license data per component (an explicit &#39;unknown&#39; is permitted)
-  ❌ Component Hash                 1/150 components
-     CISA 2025 Minimum Elements adds a cryptographic hash per component where the artifact is available
-  ✅ Tool Name                      syft
+     CISA 2026 Minimum Elements requires relationships between components to build a dependency graph
+  ✅ Component License              All 150 components (1 explicitly unknown)
+  ❌ Component Hash Value           1/150 components
+     CISA 2026 Minimum Elements requires a hex-encoded cryptographic hash of each executable component artifact
+  ❌ Component Hash Algorithm       0/150 components
+     CISA 2026 Minimum Elements requires the hash algorithm, which should be NIST-approved (SHA-2 or SHA-3)
   ✅ SBOM Author                    Anchore, Inc
+  ❌ SBOM Author Signature          no embedded signature (detached signatures are not visible in the document)
+     CISA 2026 Minimum Elements requires a digital signature attributable to the SBOM author
+  ✅ SBOM Data Format Name          SPDX
+  ✅ SBOM Data Format Version       SPDX-2.3
+  ❌ SBOM Generation Context        missing (SPDX SPDX-2.3 has no lifecycle field)
+     CISA 2026 Minimum Elements requires the lifecycle phase the SBOM was generated in (e.g. before build, build, after build)
   ✅ SBOM Timestamp                 2026-11-09T01:24:49Z
+  ✅ SBOM Tool Name                 syft
+  ✅ SBOM Tool Version              1.56.0
+  ❌ SBOM Version                   missing (SPDX SPDX-2.3 has no document version field)
+     CISA 2026 Minimum Elements requires a version identifier for the SBOM document itself
 
 🔴 BSI-TR-03183 Compliance
 ========================================
@@ -444,10 +604,60 @@ Score: 44/100 (4/9 checks passed)
      BSI TR-03183-2 §5.2.1 requires the email address (or URL) of the SBOM creator — a tool name does not qualify
   ✅ SBOM Timestamp                 2026-11-09T01:24:49Z
 
-📊 Overall Compliance Score: 58/100
-</pre></details><p class=note-sm><a href=/examples/one-image-three-formats/compliance-spdx.txt>text</a> (5 KB) · <a href=/examples/one-image-three-formats/compliance-spdx.json>json</a> (21 KB)</p><h2>Checked at every release</h2><p>The site is not updated if any of these stop holding for a new sbomlyze release.</p><table class=table><thead><tr><th>Run</th><th>Check</th></tr></thead><tbody><tr><td class=mono>syft-vs-cdx</td><td class=mono>text contains “No differences found”</td></tr><tr><td class=mono>syft-vs-spdx</td><td class=mono>text contains “No differences found”</td></tr><tr><td class=mono>cdx-vs-spdx</td><td class=mono>text contains “No differences found”</td></tr><tr><td class=mono>compliance-syft</td><td class=mono>compliance.ntia.score = 57</td></tr><tr><td class=mono>compliance-cdx</td><td class=mono>compliance.ntia.score = 71</td></tr><tr><td class=mono>compliance-spdx</td><td class=mono>compliance.ntia.score = 71</td></tr><tr><td class=mono>compliance-syft</td><td class=mono>compliance.ntia.checks[id=ntia-timestamp].passed = false</td></tr><tr><td class=mono>compliance-cdx</td><td class=mono>compliance.ntia.checks[id=ntia-timestamp].passed = true</td></tr><tr><td class=mono>compliance-syft</td><td class=mono>compliance.ntia.checks[id=ntia-supplier].details = "149/150 components"</td></tr><tr><td class=mono>compliance-cdx</td><td class=mono>compliance.ntia.checks[id=ntia-supplier].details = "149/150 components"</td></tr><tr><td class=mono>compliance-spdx</td><td class=mono>compliance.ntia.checks[id=ntia-supplier].details = "74/150 components"</td></tr></tbody></table><h2>Sources</h2><ul><li><a href=https://www.ntia.gov/report/2021/minimum-elements-software-bill-materials-sbom>NTIA minimum elements for an SBOM</a></li></ul><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:40px;padding-top:24px;border-top:1px solid var(--border)"><a class="btn btn-outline" href=/examples/transitive-churn/>← Transitive churn in a point release</a>
+📊 Overall Compliance Score: 59/100
+</pre></details><p class=note-sm><a href=/examples/one-image-three-formats/compliance-spdx.txt>text</a> (6 KB) · <a href=/examples/one-image-three-formats/compliance-spdx.json>json</a> (24 KB)</p><details style="margin:10px 0 24px"><summary>Changed since the previous release</summary><pre class=codebox-pre style=max-height:420px;overflow:auto>--- previous release
+&#43;&#43;&#43; this release
+@@ -61,22 &#43;61,31 @@
+ 
+ 🟠 CISA Compliance
+ ========================================
+-Score: 60/100 (6/10 checks passed)
+&#43;Score: 64/100 (11/17 checks passed)
+ 
+   ✅ Component Name                 All 150 components
+   ✅ Component Version              All 150 components
+-  ❌ Software Producer              74/150 components
+-     CISA 2025 Minimum Elements requires identifying the producer of each component
+-  ✅ Software Identifiers           All 150 components
+&#43;  ✅ Component Producer             All 150 components (76 explicitly unknown)
+&#43;  ✅ Component Identifiers          All 150 components
+   ❌ Dependency Relationship        148/150 components
+-     CISA 2025 Minimum Elements requires a dependency graph covering components and their dependencies
+-  ❌ License Information            149/150 components
+-     CISA 2025 Minimum Elements adds license data per component (an explicit &#39;unknown&#39; is permitted)
+-  ❌ Component Hash                 1/150 components
+-     CISA 2025 Minimum Elements adds a cryptographic hash per component where the artifact is available
+-  ✅ Tool Name                      syft
+&#43;     CISA 2026 Minimum Elements requires relationships between components to build a dependency graph
+&#43;  ✅ Component License              All 150 components (1 explicitly unknown)
+&#43;  ❌ Component Hash Value           1/150 components
+&#43;     CISA 2026 Minimum Elements requires a hex-encoded cryptographic hash of each executable component artifact
+&#43;  ❌ Component Hash Algorithm       0/150 components
+&#43;     CISA 2026 Minimum Elements requires the hash algorithm, which should be NIST-approved (SHA-2 or SHA-3)
+   ✅ SBOM Author                    Anchore, Inc
+&#43;  ❌ SBOM Author Signature          no embedded signature (detached signatures are not visible in the document)
+&#43;     CISA 2026 Minimum Elements requires a digital signature attributable to the SBOM author
+&#43;  ✅ SBOM Data Format Name          SPDX
+&#43;  ✅ SBOM Data Format Version       SPDX-2.3
+&#43;  ❌ SBOM Generation Context        missing (SPDX SPDX-2.3 has no lifecycle field)
+&#43;     CISA 2026 Minimum Elements requires the lifecycle phase the SBOM was generated in (e.g. before build, build, after build)
+   ✅ SBOM Timestamp                 2026-11-09T01:24:49Z
+&#43;  ✅ SBOM Tool Name                 syft
+&#43;  ✅ SBOM Tool Version              1.56.0
+&#43;  ❌ SBOM Version                   missing (SPDX SPDX-2.3 has no document version field)
+&#43;     CISA 2026 Minimum Elements requires a version identifier for the SBOM document itself
+ 
+ 🔴 BSI-TR-03183 Compliance
+ ========================================
+@@ -97,4 &#43;106,4 @@
+      BSI TR-03183-2 §5.2.1 requires the email address (or URL) of the SBOM creator — a tool name does not qualify
+   ✅ SBOM Timestamp                 2026-11-09T01:24:49Z
+ 
+-📊 Overall Compliance Score: 58/100
+&#43;📊 Overall Compliance Score: 59/100
+</pre></details><h2>Checked at every release</h2><p>The site is not updated if any of these stop holding for a new sbomlyze release.</p><table class=table><thead><tr><th>Run</th><th>Check</th></tr></thead><tbody><tr><td class=mono>syft-vs-cdx</td><td class=mono>text contains “No differences found”</td></tr><tr><td class=mono>syft-vs-spdx</td><td class=mono>text contains “No differences found”</td></tr><tr><td class=mono>cdx-vs-spdx</td><td class=mono>text contains “No differences found”</td></tr><tr><td class=mono>compliance-syft</td><td class=mono>compliance.ntia.score = 57</td></tr><tr><td class=mono>compliance-cdx</td><td class=mono>compliance.ntia.score = 71</td></tr><tr><td class=mono>compliance-spdx</td><td class=mono>compliance.ntia.score = 71</td></tr><tr><td class=mono>compliance-syft</td><td class=mono>compliance.ntia.checks[id=ntia-timestamp].passed = false</td></tr><tr><td class=mono>compliance-cdx</td><td class=mono>compliance.ntia.checks[id=ntia-timestamp].passed = true</td></tr><tr><td class=mono>compliance-syft</td><td class=mono>compliance.ntia.checks[id=ntia-supplier].details = "149/150 components"</td></tr><tr><td class=mono>compliance-cdx</td><td class=mono>compliance.ntia.checks[id=ntia-supplier].details = "149/150 components"</td></tr><tr><td class=mono>compliance-spdx</td><td class=mono>compliance.ntia.checks[id=ntia-supplier].details = "74/150 components"</td></tr></tbody></table><h2>Sources</h2><ul><li><a href=https://www.ntia.gov/report/2021/minimum-elements-software-bill-materials-sbom>NTIA minimum elements for an SBOM</a></li></ul><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:40px;padding-top:24px;border-top:1px solid var(--border)"><a class="btn btn-outline" href=/examples/transitive-churn/>← Transitive churn in a point release</a>
 <a class="btn btn-outline" href=/examples/>All examples</a>
-<a class="btn btn-outline" href=/examples/license-change-in-a-minor-release/>A license change in a minor release →</a></div></div></section><script>(function(){var e=document.getElementById("stale");if(!e)return;fetch("https://api.github.com/repos/rezmoss/sbomlyze/releases/latest").then(function(e){return e.ok?e.json():null}).then(function(t){t&&t.tag_name&&t.tag_name!=="v0.8.1"&&(e.textContent="This output is from sbomlyze v0.8.1; the latest release is "+t.tag_name+". The page updates after that release's website job.",e.style.display="block")}).catch(function(){})})()</script><footer class=site-footer><div class=footer-grid><div><div class=footer-brand>sbomlyze</div><div class=footer-desc>Git diff for SBOMs. Compare CycloneDX, SPDX, and Syft documents, detect tampering, and gate CI.</div><div class=footer-meta>Apache-2.0 · v0.8.1</div></div><div><div class=overline>Learn</div><div class=footer-links><a href=/integrity-drift>Integrity drift</a>
+<a class="btn btn-outline" href=/examples/license-change-in-a-minor-release/>A license change in a minor release →</a></div></div></section><script>(function(){var e=document.getElementById("stale");if(!e)return;fetch("https://api.github.com/repos/rezmoss/sbomlyze/releases/latest").then(function(e){return e.ok?e.json():null}).then(function(t){t&&t.tag_name&&t.tag_name!=="v0.9.0"&&(e.textContent="This output is from sbomlyze v0.9.0; the latest release is "+t.tag_name+". The page updates after that release's website job.",e.style.display="block")}).catch(function(){})})()</script><footer class=site-footer><div class=footer-grid><div><div class=footer-brand>sbomlyze</div><div class=footer-desc>Git diff for SBOMs. Compare CycloneDX, SPDX, and Syft documents, detect tampering, and gate CI.</div><div class=footer-meta>Apache-2.0 · v0.9.0</div></div><div><div class=overline>Learn</div><div class=footer-links><a href=/integrity-drift>Integrity drift</a>
 <a href=/compliance>Compliance scoring</a>
 <a href=/cli>CLI reference</a>
 <a href=/json-reference>JSON reference</a>

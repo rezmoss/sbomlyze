@@ -1,0 +1,114 @@
+
+Scan Context:
+  Tool:               syft 1.56.0
+  Source Type:        container
+  Source:             index.docker.io/library/nginx
+
+Key Findings:
+  💻 OS/Distro: Debian GNU/Linux 12 (bookworm) 12.12
+  📦 Dominated by deb: 149 of 150 packages (99.3%)
+  📁 Top directories: /var/lib/dpkg (149), /usr/share/java (1)
+  📜 License profile: 22% permissive, 57% copyleft, 20% unknown
+  ⚠️ Low hash coverage: 0.0% (150 of 150 missing)
+
+📦 SBOM Statistics
+==================
+
+Total Components: 3866
+
+By Package Type:
+  deb          149
+  file         3715
+  maven        1
+  operating-system 1
+
+Licenses:
+  With license:    149
+  Without license: 3717
+
+  Top Licenses:
+    GPL-2.0-only                   66
+    GPL-2.0-or-later               59
+    BSD-3-Clause                   53
+    GPL-3.0-only                   37
+    GPL-3.0-or-later               37
+    public-domain                  30
+    LGPL-2.1-only                  27
+    LGPL-2.0-only                  23
+    BSD-2-Clause                   21
+    LGPL-2.1-or-later              21
+    ... and 161 more
+
+Integrity:
+  With hashes:    3715
+  Without hashes: 151
+
+Dependencies:
+  Components with deps: 140
+  Total dep relations:  400
+
+
+🟡 NTIA Compliance
+========================================
+Score: 71/100 (5/7 checks passed)
+
+  ✅ Component Name                 All 150 components
+  ✅ Component Version              All 150 components
+  ❌ Supplier Name                  149/150 components
+     NTIA Minimum Elements (2021) requires the name of the entity that creates and identifies each component
+  ✅ Other Unique Identifiers       All 150 components
+  ❌ Dependency Relationship        148/150 components
+     NTIA Minimum Elements (2021) requires dependency relationships covering at least all top-level dependencies
+  ✅ SBOM Author                    syft
+  ✅ SBOM Timestamp                 2026-11-08T20:24:45-05:00
+
+🟠 CISA Compliance
+========================================
+Score: 52/100 (9/17 checks passed)
+
+  ✅ Component Name                 All 150 components
+  ✅ Component Version              All 150 components
+  ❌ Component Producer             149/150 components
+     CISA 2026 Minimum Elements requires the entity that created each component, or an explicit statement that the producer is unknown
+  ✅ Component Identifiers          All 150 components
+  ❌ Dependency Relationship        148/150 components
+     CISA 2026 Minimum Elements requires relationships between components to build a dependency graph
+  ❌ Component License              149/150 components
+     CISA 2026 Minimum Elements requires the licence(s) of each component, or an explicit statement that they are unknown
+  ❌ Component Hash Value           0/150 components
+     CISA 2026 Minimum Elements requires a hex-encoded cryptographic hash of each executable component artifact
+  ❌ Component Hash Algorithm       0/150 components
+     CISA 2026 Minimum Elements requires the hash algorithm, which should be NIST-approved (SHA-2 or SHA-3)
+  ❌ SBOM Author                    missing
+     CISA 2026 Minimum Elements requires the entity that created the SBOM data (distinct from the tool)
+  ❌ SBOM Author Signature          no embedded signature (detached signatures are not visible in the document)
+     CISA 2026 Minimum Elements requires a digital signature attributable to the SBOM author
+  ✅ SBOM Data Format Name          CycloneDX
+  ✅ SBOM Data Format Version       1.7
+  ❌ SBOM Generation Context        missing (metadata.lifecycles)
+     CISA 2026 Minimum Elements requires the lifecycle phase the SBOM was generated in (e.g. before build, build, after build)
+  ✅ SBOM Timestamp                 2026-11-08T20:24:45-05:00
+  ✅ SBOM Tool Name                 syft
+  ✅ SBOM Tool Version              1.56.0
+  ✅ SBOM Version                   1
+
+🔴 BSI-TR-03183 Compliance
+========================================
+Score: 44/100 (4/9 checks passed)
+
+  ✅ Component Name                 All 150 components
+  ✅ Component Version              All 150 components
+  ❌ Component Creator              149/150 components
+     BSI TR-03183-2 §5.2.2 requires the creator of each component (email or URL contact)
+  ✅ Unique Identifiers             All 150 components
+  ❌ Distribution Licences          48/150 components
+     BSI TR-03183-2 §5.2.2 requires distribution licences, expressed as SPDX identifiers per §6.1
+  ❌ SHA-512 Hash                   0/150 components
+     BSI TR-03183-2 §5.2.2 requires a SHA-512 checksum of each deployable component
+  ❌ Dependency Relationship        148/150 components
+     BSI TR-03183-2 §5.2.2 requires per-component dependency enumeration with completeness indication
+  ❌ SBOM Creator Contact           missing
+     BSI TR-03183-2 §5.2.1 requires the email address (or URL) of the SBOM creator — a tool name does not qualify
+  ✅ SBOM Timestamp                 2026-11-08T20:24:45-05:00
+
+📊 Overall Compliance Score: 55/100

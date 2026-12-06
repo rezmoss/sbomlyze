@@ -24,7 +24,7 @@ Scan Context:
   Scan Scope:             squashed                (none)
 
 Key Findings:
-  🔄 0 version changes among 150 shared packages — no actual upgrades
+  🔄 No version changes among 150 shared packages
   🙈 Integrity drift checked only 0 of 150 same-version packages; the rest carry no comparable digest
   ✅ Core system packages stable: deb (149) unchanged
 No differences found

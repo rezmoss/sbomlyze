@@ -61,22 +61,31 @@ Score: 71/100 (5/7 checks passed)
 
 🟠 CISA Compliance
 ========================================
-Score: 60/100 (6/10 checks passed)
+Score: 64/100 (11/17 checks passed)
 
   ✅ Component Name                 All 150 components
   ✅ Component Version              All 150 components
-  ❌ Software Producer              74/150 components
-     CISA 2025 Minimum Elements requires identifying the producer of each component
-  ✅ Software Identifiers           All 150 components
+  ✅ Component Producer             All 150 components (76 explicitly unknown)
+  ✅ Component Identifiers          All 150 components
   ❌ Dependency Relationship        148/150 components
-     CISA 2025 Minimum Elements requires a dependency graph covering components and their dependencies
-  ❌ License Information            149/150 components
-     CISA 2025 Minimum Elements adds license data per component (an explicit 'unknown' is permitted)
-  ❌ Component Hash                 1/150 components
-     CISA 2025 Minimum Elements adds a cryptographic hash per component where the artifact is available
-  ✅ Tool Name                      syft
+     CISA 2026 Minimum Elements requires relationships between components to build a dependency graph
+  ✅ Component License              All 150 components (1 explicitly unknown)
+  ❌ Component Hash Value           1/150 components
+     CISA 2026 Minimum Elements requires a hex-encoded cryptographic hash of each executable component artifact
+  ❌ Component Hash Algorithm       0/150 components
+     CISA 2026 Minimum Elements requires the hash algorithm, which should be NIST-approved (SHA-2 or SHA-3)
   ✅ SBOM Author                    Anchore, Inc
+  ❌ SBOM Author Signature          no embedded signature (detached signatures are not visible in the document)
+     CISA 2026 Minimum Elements requires a digital signature attributable to the SBOM author
+  ✅ SBOM Data Format Name          SPDX
+  ✅ SBOM Data Format Version       SPDX-2.3
+  ❌ SBOM Generation Context        missing (SPDX SPDX-2.3 has no lifecycle field)
+     CISA 2026 Minimum Elements requires the lifecycle phase the SBOM was generated in (e.g. before build, build, after build)
   ✅ SBOM Timestamp                 2026-11-09T01:24:49Z
+  ✅ SBOM Tool Name                 syft
+  ✅ SBOM Tool Version              1.56.0
+  ❌ SBOM Version                   missing (SPDX SPDX-2.3 has no document version field)
+     CISA 2026 Minimum Elements requires a version identifier for the SBOM document itself
 
 🔴 BSI-TR-03183 Compliance
 ========================================
@@ -97,4 +106,4 @@ Score: 44/100 (4/9 checks passed)
      BSI TR-03183-2 §5.2.1 requires the email address (or URL) of the SBOM creator — a tool name does not qualify
   ✅ SBOM Timestamp                 2026-11-09T01:24:49Z
 
-📊 Overall Compliance Score: 58/100
+📊 Overall Compliance Score: 59/100
