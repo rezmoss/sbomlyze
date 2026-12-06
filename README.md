@@ -907,7 +907,7 @@ two-SBOM diff. An unsupported format or mode combination returns an error.
 | **json** | `--json` or `--format json` | Structured JSON | CI pipelines, scripting |
 | **sarif** | `--format sarif` | SARIF 2.1.0 for GitHub Code Scanning | GitHub integration |
 | **junit** | `--format junit` | JUnit XML test results | CI test dashboards |
-| **markdown** | `--format markdown` | PR-comment-ready Markdown report | Pull request comments |
+| **markdown** | `--format markdown` or `--format md` | PR-comment-ready Markdown report | Pull request comments |
 | **html** | `--format html` | Self-contained HTML report (inline CSS/JS) | Auditors, sharable reports |
 | **patch** | `--format patch` | RFC 6902 JSON Patch operations | Programmatic patching |
 

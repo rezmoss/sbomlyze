@@ -404,6 +404,6 @@ func validateOutputFormat(format string, singleSBOM bool) error {
 		}
 		return nil
 	default:
-		return fmt.Errorf("unknown output format %q (supported: text, json, sarif, junit, markdown, html, patch)", format)
+		return fmt.Errorf("unknown output format %q (supported: text, json, sarif, junit, markdown (md), html, patch)", format)
 	}
 }
