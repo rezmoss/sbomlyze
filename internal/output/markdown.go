@@ -142,7 +142,7 @@ func writeMarkdownCompliance(sb *strings.Builder, report compliance.Report) {
 		result *compliance.FrameworkResult
 	}{
 		{"NTIA Minimum Elements", report.NTIA},
-		{"CISA 2025 Minimum Elements", report.CISA},
+		{"CISA 2026 Minimum Elements", report.CISA},
 		{"BSI TR-03183-2", report.BSI},
 	}
 

@@ -29,6 +29,16 @@ type SBOMInfo struct {
 	FilesCount         int            `json:"files_count,omitempty"`
 	// file inventory (Syft JSON, SPDX); not output
 	Files []FileEntry `json:"-"`
+
+	// Compliance-only document metadata; not output.
+	// SBOMAuthorContact: author email/URL when the format stores it apart from the name.
+	SBOMAuthorContact string `json:"-"`
+	// DocVersion: the SBOM document's own version (CycloneDX "version"); "" if the format has none.
+	DocVersion string `json:"-"`
+	// Lifecycles: generation context phases (CycloneDX metadata.lifecycles).
+	Lifecycles []string `json:"-"`
+	// Signed: the document carries an embedded signature (CycloneDX JSF).
+	Signed bool `json:"-"`
 }
 
 // Component is a normalized SBOM component.
@@ -63,6 +73,13 @@ type Component struct {
 	ConfigKnown bool     `json:"-"`
 	// Syft package type (rust-crate, go-module); ecosystem w/o PURL
 	PkgType string `json:"-"`
+	// Compliance-only; not output. Kept apart from Supplier, which feeds diff matching.
+	// SupplierContact: supplier email/URL when the format stores it apart from the name.
+	SupplierContact string `json:"-"`
+	// SupplierUnknown: producer explicitly declared unknown (SPDX NOASSERTION).
+	SupplierUnknown bool `json:"-"`
+	// LicenseUnknown: licence explicitly declared unknown/none (NOASSERTION, NONE, "unknown").
+	LicenseUnknown bool `json:"-"`
 }
 
 // Digest kinds stored in Component.Digests.

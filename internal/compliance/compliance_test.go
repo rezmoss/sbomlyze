@@ -64,13 +64,22 @@ func TestEvaluate_CISABasic(t *testing.T) {
 			Dependencies: []string{"pkg:npm/some-dep"},
 		},
 	}
-	info := sbom.SBOMInfo{ToolName: "syft", SchemaVersion: "1.0.0", SBOMAuthor: "syft", SBOMTimestamp: "2025-01-01T00:00:00Z"}
+	info := sbom.SBOMInfo{
+		Format: "CycloneDX", SpecVersion: "1.6", DocVersion: "1", Signed: true,
+		Lifecycles: []string{"build"}, ToolName: "syft", ToolVersion: "1.57.2",
+		SBOMAuthor: "Acme Corp", SBOMTimestamp: "2025-01-01T00:00:00Z",
+	}
 
 	report := Evaluate(comps, info)
 	if report.CISA == nil {
 		t.Fatal("expected CISA report")
 	}
 	if report.CISA.Score != 100 {
+		for _, c := range report.CISA.Checks {
+			if !c.Passed {
+				t.Logf("failed: %s (%s)", c.ID, c.Details)
+			}
+		}
 		t.Errorf("expected CISA score 100, got %d", report.CISA.Score)
 	}
 }
@@ -220,8 +229,8 @@ func TestEvaluate_CISAComponentChecksCount(t *testing.T) {
 	info := sbom.SBOMInfo{ToolName: "test", SBOMAuthor: "test", SBOMTimestamp: "2025-01-01T00:00:00Z"}
 	report := Evaluate(comps, info)
 
-	if report.CISA.Total != 10 {
-		t.Errorf("expected 10 CISA checks, got %d", report.CISA.Total)
+	if report.CISA.Total != 17 {
+		t.Errorf("expected 17 CISA 2026 checks, got %d", report.CISA.Total)
 	}
 }
 

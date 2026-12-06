@@ -155,7 +155,7 @@ jobs:
           ref: gh-pages
           path: gh-pages
 
-      - name: Sync site into gh-pages (preserve package repositories)
+      - name: Sync site into gh-pages
         run: |
           cd gh-pages
           # keep examples/vX.Y.Z/ archives of earlier releases
@@ -165,13 +165,10 @@ jobs:
           for d in examples/v*/; do
             [ -d "$d" ] && mv "$d" "$keep/"
           done
-          # keep apk/ deb/ rpm/ package repos and the vendor/ mirror
+          # keep the vendor/ mirror
           find . -mindepth 1 -maxdepth 1 \
             ! -name '.git' \
             ! -name '.nojekyll' \
-            ! -name 'apk' \
-            ! -name 'deb' \
-            ! -name 'rpm' \
             ! -name 'vendor' \
             -exec rm -rf {} +
           cp -R "$GITHUB_WORKSPACE/public/." .

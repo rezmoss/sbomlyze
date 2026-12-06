@@ -53,6 +53,9 @@ func NormalizeComponent(c Component) Component {
 		ConfigFiles:      c.ConfigFiles,
 		ConfigKnown:      c.ConfigKnown,
 		PkgType:          c.PkgType,
+		SupplierContact:  strings.TrimSpace(c.SupplierContact),
+		SupplierUnknown:  c.SupplierUnknown,
+		LicenseUnknown:   c.LicenseUnknown,
 	}
 
 	nonSPDX := make(map[string]bool, len(c.NonSPDXLicenses))
@@ -67,6 +70,9 @@ func NormalizeComponent(c Component) Component {
 			if nonSPDX[lic] {
 				normalized.NonSPDXLicenses = append(normalized.NonSPDXLicenses, normalizedLic)
 			}
+		} else if strings.TrimSpace(lic) != "" {
+			// "unknown"/NONE/NOASSERTION: dropped as a licence, kept as an explicit statement
+			normalized.LicenseUnknown = true
 		}
 	}
 

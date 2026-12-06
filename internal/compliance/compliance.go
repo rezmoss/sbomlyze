@@ -1,10 +1,12 @@
 // Package compliance scores SBOM completeness vs NTIA Minimum Elements (2021),
-// CISA 2025 Minimum Elements (draft), and BSI TR-03183-2 (v2.1.0).
+// CISA 2026 Minimum Elements, and BSI TR-03183-2 (v2.1.0).
 package compliance
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
+	"time"
 
 	"github.com/github/go-spdx/v2/spdxexp"
 	"github.com/rezmoss/sbomlyze/internal/sbom"
@@ -94,7 +96,6 @@ func evaluateNTIA(comps []sbom.Component, info sbom.SBOMInfo) *FrameworkResult {
 	depCoverage := depGraphCoverage(comps)
 	// NTIA allows the author to be a tool, so ToolName qualifies
 	hasAuthor := info.SBOMAuthor != "" || info.ToolName != ""
-	hasTimestamp := info.SBOMTimestamp != ""
 
 	checks := []CheckResult{
 		componentCheck("ntia-name", "Component Name",
@@ -115,18 +116,19 @@ func evaluateNTIA(comps []sbom.Component, info sbom.SBOMInfo) *FrameworkResult {
 		sbomCheck("ntia-author", "SBOM Author",
 			"NTIA Minimum Elements (2021) requires the entity (or tool) that created the SBOM data",
 			hasAuthor, authorValue(info)),
-		sbomCheck("ntia-timestamp", "SBOM Timestamp",
+		timestampCheck("ntia-timestamp", "SBOM Timestamp",
 			"NTIA Minimum Elements (2021) requires the date and time of SBOM data assembly",
-			hasTimestamp, info.SBOMTimestamp),
+			info.SBOMTimestamp),
 	}
 
 	return buildFrameworkResult(StandardNTIA, checks)
 }
 
-// --- CISA 2025 Minimum Elements (Aug 2025 draft) ---
-// NTIA + component hash, license, tool name, generation context. Needs >=1
-// software ID per component (PURL/CPE preferred, neither mandated). 10 of 11
-// elements checked; generation context (lifecycle phase) not parsed.
+// --- CISA 2026 Minimum Elements (v2.1, July 2026) ---
+// 17 data fields: 9 SBOM metadata, 8 component data. Where the guidance asks the
+// author to state "unknown" (producer, licence), an explicit unknown counts.
+// Generation context is read from CycloneDX metadata.lifecycles; SPDX 2.x and
+// Syft JSON have no equivalent field. Only embedded signatures are visible.
 
 func evaluateCISA(comps []sbom.Component, info sbom.SBOMInfo) *FrameworkResult {
 	if len(comps) == 0 {
@@ -137,48 +139,67 @@ func evaluateCISA(comps []sbom.Component, info sbom.SBOMInfo) *FrameworkResult {
 
 	withName := countWith(comps, func(c sbom.Component) bool { return c.Name != "" })
 	withVersion := countWith(comps, func(c sbom.Component) bool { return c.Version != "" })
-	withSupplier := countWith(comps, func(c sbom.Component) bool { return c.Supplier != "" })
+	withProducer := countWith(comps, func(c sbom.Component) bool { return c.Supplier != "" || c.SupplierUnknown })
+	unknownProducer := countWith(comps, func(c sbom.Component) bool { return c.Supplier == "" && c.SupplierUnknown })
 	withUniqueID := countWith(comps, hasLookupIdentifier)
-	withLicense := countWith(comps, func(c sbom.Component) bool { return len(c.Licenses) > 0 })
-	withHash := countWith(comps, func(c sbom.Component) bool { return len(c.Hashes) > 0 })
+	withLicense := countWith(comps, func(c sbom.Component) bool { return len(c.Licenses) > 0 || c.LicenseUnknown })
+	unknownLicense := countWith(comps, func(c sbom.Component) bool { return len(c.Licenses) == 0 && c.LicenseUnknown })
+	withHash := countWith(comps, func(c sbom.Component) bool { return hasHexHash(c, nil) })
+	withApprovedHash := countWith(comps, func(c sbom.Component) bool { return hasHexHash(c, isApprovedHashAlgorithm) })
 	depCoverage := depGraphCoverage(comps)
-
-	// CISA 2025: author and tool are separate; author is not the tool
-	hasAuthor := info.SBOMAuthor != ""
-	hasTool := info.ToolName != ""
-	hasTimestamp := info.SBOMTimestamp != ""
 
 	checks := []CheckResult{
 		componentCheck("cisa-name", "Component Name",
-			"CISA 2025 Minimum Elements requires a component name for each entry",
+			"CISA 2026 Minimum Elements requires the name assigned to each component by its producer",
 			withName, total),
 		componentCheck("cisa-version", "Component Version",
-			"CISA 2025 Minimum Elements requires a version identifier for each component",
+			"CISA 2026 Minimum Elements requires a version identifier for each component (or an explicit unknown)",
 			withVersion, total),
-		componentCheck("cisa-supplier", "Software Producer",
-			"CISA 2025 Minimum Elements requires identifying the producer of each component",
-			withSupplier, total),
-		componentCheck("cisa-unique-id", "Software Identifiers",
-			"CISA 2025 Minimum Elements requires at least one software identifier per component (PURL and CPE preferred)",
+		componentCheckUnknown("cisa-supplier", "Component Producer",
+			"CISA 2026 Minimum Elements requires the entity that created each component, or an explicit statement that the producer is unknown",
+			withProducer, unknownProducer, total),
+		componentCheck("cisa-unique-id", "Component Identifiers",
+			"CISA 2026 Minimum Elements requires at least one software identifier per component (PURL and CPE preferred)",
 			withUniqueID, total),
 		componentCheck("cisa-dep-relation", "Dependency Relationship",
-			"CISA 2025 Minimum Elements requires a dependency graph covering components and their dependencies",
+			"CISA 2026 Minimum Elements requires relationships between components to build a dependency graph",
 			depCoverage, total),
-		componentCheck("cisa-license", "License Information",
-			"CISA 2025 Minimum Elements adds license data per component (an explicit 'unknown' is permitted)",
-			withLicense, total),
-		componentCheck("cisa-hash", "Component Hash",
-			"CISA 2025 Minimum Elements adds a cryptographic hash per component where the artifact is available",
+		componentCheckUnknown("cisa-license", "Component License",
+			"CISA 2026 Minimum Elements requires the licence(s) of each component, or an explicit statement that they are unknown",
+			withLicense, unknownLicense, total),
+		componentCheck("cisa-hash", "Component Hash Value",
+			"CISA 2026 Minimum Elements requires a hex-encoded cryptographic hash of each executable component artifact",
 			withHash, total),
-		sbomCheck("cisa-tool", "Tool Name",
-			"CISA 2025 Minimum Elements adds the name of the tool(s) used to generate the SBOM",
-			hasTool, info.ToolName),
+		componentCheck("cisa-hash-alg", "Component Hash Algorithm",
+			"CISA 2026 Minimum Elements requires the hash algorithm, which should be NIST-approved (SHA-2 or SHA-3)",
+			withApprovedHash, total),
 		sbomCheck("cisa-author", "SBOM Author",
-			"CISA 2025 Minimum Elements requires the person or organization that created the SBOM (distinct from the tool)",
-			hasAuthor, info.SBOMAuthor),
-		sbomCheck("cisa-timestamp", "SBOM Timestamp",
-			"CISA 2025 Minimum Elements requires an ISO 8601 timestamp of SBOM creation",
-			hasTimestamp, info.SBOMTimestamp),
+			"CISA 2026 Minimum Elements requires the entity that created the SBOM data (distinct from the tool)",
+			info.SBOMAuthor != "", info.SBOMAuthor),
+		sbomCheckDetail("cisa-signature", "SBOM Author Signature",
+			"CISA 2026 Minimum Elements requires a digital signature attributable to the SBOM author",
+			info.Signed, signatureDetail(info)),
+		sbomCheck("cisa-format-name", "SBOM Data Format Name",
+			"CISA 2026 Minimum Elements requires the name of the SBOM data format",
+			info.Format != "", info.Format),
+		sbomCheck("cisa-format-version", "SBOM Data Format Version",
+			"CISA 2026 Minimum Elements requires the version of the SBOM data format",
+			info.SpecVersion != "", info.SpecVersion),
+		sbomCheckDetail("cisa-context", "SBOM Generation Context",
+			"CISA 2026 Minimum Elements requires the lifecycle phase the SBOM was generated in (e.g. before build, build, after build)",
+			len(info.Lifecycles) > 0, generationContextDetail(info)),
+		timestampCheck("cisa-timestamp", "SBOM Timestamp",
+			"CISA 2026 Minimum Elements requires the date and time of the most recent SBOM update (RFC 9557)",
+			info.SBOMTimestamp),
+		sbomCheck("cisa-tool", "SBOM Tool Name",
+			"CISA 2026 Minimum Elements requires the name of the tool used to generate the SBOM",
+			info.ToolName != "", info.ToolName),
+		sbomCheck("cisa-tool-version", "SBOM Tool Version",
+			"CISA 2026 Minimum Elements requires the version of the tool used to generate the SBOM",
+			info.ToolVersion != "", info.ToolVersion),
+		sbomCheckDetail("cisa-sbom-version", "SBOM Version",
+			"CISA 2026 Minimum Elements requires a version identifier for the SBOM document itself",
+			info.DocVersion != "", sbomVersionDetail(info)),
 	}
 
 	return buildFrameworkResult(StandardCISA, checks)
@@ -201,21 +222,15 @@ func evaluateBSI(comps []sbom.Component, info sbom.SBOMInfo) *FrameworkResult {
 	withName := countWith(comps, func(c sbom.Component) bool { return c.Name != "" })
 	withVersion := countWith(comps, func(c sbom.Component) bool { return c.Version != "" })
 	// §5.2.2 creator needs email/URL, not just a name
-	withCreatorContact := countWith(comps, func(c sbom.Component) bool { return hasContact(c.Supplier) })
+	withCreatorContact := countWith(comps, func(c sbom.Component) bool {
+		return hasContact(c.Supplier) || hasContact(c.SupplierContact)
+	})
 	withUniqueID := countWith(comps, hasLookupIdentifier)
 	withLicense := countWith(comps, hasValidSPDXLicenses)
-	withSHA512 := countWith(comps, func(c sbom.Component) bool {
-		for algo := range c.Hashes {
-			if algo == "SHA-512" || algo == "SHA512" {
-				return true
-			}
-		}
-		return false
-	})
+	withSHA512 := countWith(comps, func(c sbom.Component) bool { return hasHashValue(c, isSHA512) })
 	depCoverage := depGraphCoverage(comps)
 	// §5.2.1 needs creator email (or URL); a bare name/tool fails
-	hasCreatorContact := hasContact(info.SBOMAuthor)
-	hasTimestamp := info.SBOMTimestamp != ""
+	hasCreatorContact := hasContact(info.SBOMAuthor) || hasContact(info.SBOMAuthorContact)
 
 	checks := []CheckResult{
 		componentCheck("bsi-name", "Component Name",
@@ -241,10 +256,10 @@ func evaluateBSI(comps []sbom.Component, info sbom.SBOMInfo) *FrameworkResult {
 			depCoverage, total),
 		sbomCheck("bsi-author", "SBOM Creator Contact",
 			"BSI TR-03183-2 §5.2.1 requires the email address (or URL) of the SBOM creator — a tool name does not qualify",
-			hasCreatorContact, info.SBOMAuthor),
-		sbomCheck("bsi-timestamp", "SBOM Timestamp",
+			hasCreatorContact, creatorContactValue(info)),
+		timestampCheck("bsi-timestamp", "SBOM Timestamp",
 			"BSI TR-03183-2 §5.2.1 requires the date/time of SBOM compilation",
-			hasTimestamp, info.SBOMTimestamp),
+			info.SBOMTimestamp),
 	}
 
 	return buildFrameworkResult(StandardBSI, checks)
@@ -258,6 +273,51 @@ func authorValue(info sbom.SBOMInfo) string {
 		return info.SBOMAuthor
 	}
 	return info.ToolName
+}
+
+// creatorContactValue: author with its separately stored contact, e.g. "Acme <sbom@acme.example>"
+func creatorContactValue(info sbom.SBOMInfo) string {
+	if info.SBOMAuthorContact == "" || strings.Contains(info.SBOMAuthor, info.SBOMAuthorContact) {
+		return info.SBOMAuthor
+	}
+	if info.SBOMAuthor == "" {
+		return info.SBOMAuthorContact
+	}
+	return info.SBOMAuthor + " <" + info.SBOMAuthorContact + ">"
+}
+
+func signatureDetail(info sbom.SBOMInfo) string {
+	if info.Signed {
+		return "embedded signature present"
+	}
+	return "no embedded signature (detached signatures are not visible in the document)"
+}
+
+func generationContextDetail(info sbom.SBOMInfo) string {
+	if len(info.Lifecycles) > 0 {
+		return strings.Join(info.Lifecycles, ", ")
+	}
+	if info.Format == "CycloneDX" {
+		return "missing (metadata.lifecycles)"
+	}
+	return "missing (" + formatLabel(info) + " has no lifecycle field)"
+}
+
+func sbomVersionDetail(info sbom.SBOMInfo) string {
+	if info.DocVersion != "" {
+		return info.DocVersion
+	}
+	if info.Format == "CycloneDX" {
+		return "missing"
+	}
+	return "missing (" + formatLabel(info) + " has no document version field)"
+}
+
+func formatLabel(info sbom.SBOMInfo) string {
+	if info.Format == "" {
+		return "this format"
+	}
+	return strings.TrimSpace(info.Format + " " + info.SpecVersion)
 }
 
 // hasContact: has email or URL
@@ -281,6 +341,59 @@ func hasValidSPDXLicenses(c sbom.Component) bool {
 	}
 	valid, _ := spdxexp.ValidateLicenses(c.Licenses)
 	return valid
+}
+
+// hasHashValue: a non-empty hash value, optionally limited to some algorithms
+func hasHashValue(c sbom.Component, algo func(string) bool) bool {
+	for a, v := range c.Hashes {
+		if strings.TrimSpace(v) != "" && (algo == nil || algo(a)) {
+			return true
+		}
+	}
+	return false
+}
+
+var hexValue = regexp.MustCompile(`^[0-9A-Fa-f]+$`)
+
+// hasHexHash: a hex-encoded hash value (CISA 2026), optionally limited to some algorithms
+func hasHexHash(c sbom.Component, algo func(string) bool) bool {
+	for a, v := range c.Hashes {
+		if hexValue.MatchString(strings.TrimSpace(v)) && (algo == nil || algo(a)) {
+			return true
+		}
+	}
+	return false
+}
+
+func hashAlgorithmKey(a string) string {
+	return strings.NewReplacer("-", "", "_", "", "/", "", " ", "").Replace(strings.ToUpper(a))
+}
+
+func isSHA512(a string) bool { return hashAlgorithmKey(a) == "SHA512" }
+
+// isApprovedHashAlgorithm: NIST-approved SHA-2 (FIPS 180-4) and SHA-3 (FIPS 202);
+// MD5, SHA-1 and non-NIST hashes do not qualify
+func isApprovedHashAlgorithm(a string) bool {
+	switch hashAlgorithmKey(a) {
+	case "SHA224", "SHA256", "SHA384", "SHA512", "SHA512224", "SHA512256",
+		"SHA3224", "SHA3256", "SHA3384", "SHA3512":
+		return true
+	}
+	return false
+}
+
+// rfc9557Suffix: trailing RFC 9557 suffix tags, e.g. "[Europe/Paris][u-ca=iso8601]"
+var rfc9557Suffix = regexp.MustCompile(`(\[[^\[\]]*\])+$`)
+
+// validTimestamp: RFC 3339 date-time, optionally with RFC 9557 suffix tags.
+// CycloneDX (date-time) and SPDX (created) both require RFC 3339.
+func validTimestamp(s string) bool {
+	s = rfc9557Suffix.ReplaceAllString(strings.TrimSpace(s), "")
+	if s == "" {
+		return false
+	}
+	_, err := time.Parse(time.RFC3339, strings.ToUpper(s))
+	return err == nil
 }
 
 // depGraphCoverage counts components in the dep graph (declare deps or are
@@ -326,6 +439,15 @@ func componentCheck(id, name, desc string, passedCount, total int) CheckResult {
 	}
 }
 
+// componentCheckUnknown: componentCheck that reports how many passed only via an explicit unknown
+func componentCheckUnknown(id, name, desc string, passedCount, unknownCount, total int) CheckResult {
+	r := componentCheck(id, name, desc, passedCount, total)
+	if unknownCount > 0 {
+		r.Details += fmt.Sprintf(" (%d explicitly unknown)", unknownCount)
+	}
+	return r
+}
+
 func sbomCheck(id, name, desc string, passed bool, value string) CheckResult {
 	details := "present"
 	if !passed {
@@ -334,12 +456,28 @@ func sbomCheck(id, name, desc string, passed bool, value string) CheckResult {
 	if value != "" && passed {
 		details = value
 	}
+	return sbomCheckDetail(id, name, desc, passed, details)
+}
+
+func sbomCheckDetail(id, name, desc string, passed bool, details string) CheckResult {
 	return CheckResult{
 		ID:          id,
 		Name:        name,
 		Description: desc,
 		Passed:      passed,
 		Details:     details,
+	}
+}
+
+// timestampCheck: present and a valid RFC 3339 / RFC 9557 date-time
+func timestampCheck(id, name, desc, value string) CheckResult {
+	switch {
+	case strings.TrimSpace(value) == "":
+		return sbomCheckDetail(id, name, desc, false, "missing")
+	case !validTimestamp(value):
+		return sbomCheckDetail(id, name, desc, false, "invalid: "+value)
+	default:
+		return sbomCheckDetail(id, name, desc, true, value)
 	}
 }
 

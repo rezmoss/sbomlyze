@@ -12,15 +12,17 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      - name: Checkout release tag
+      # Dispatch on a release tag (gh workflow run marketplace-smoke.yml --ref vX.Y.Z):
+      # $/ runs the action, and this checkout provides fixtures, from that same commit.
+      - name: Checkout dispatched ref
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: v0.8.1 # x-release-please-version
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Test successful comparison
         id: sbomlyze
-        uses: ./
+        uses: $/
         with:
           sbom-path: testdata/cyclonedx-after.json
           base-sbom-path: testdata/cyclonedx-before.json
@@ -54,7 +56,7 @@ jobs:
       - name: Test expected integrity gate failure
         id: integrity
         continue-on-error: true
-        uses: ./
+        uses: $/
         with:
           sbom-path: testdata/cyclonedx-integrity-drift.json
           base-sbom-path: testdata/cyclonedx-before.json

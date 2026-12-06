@@ -60,7 +60,7 @@ features:
     d: "Each package is matched by identity, version and location, so a package in two lockfiles is never dropped or paired across lockfiles, and results do not depend on input order."
   - num: "05"
     t: "Compliance scoring"
-    d: "NTIA, CISA 2025, and BSI TR-03183 minimum elements with per-check pass/fail detail."
+    d: "NTIA, CISA 2026, and BSI TR-03183 minimum elements with per-check pass/fail detail."
   - num: "06"
     t: "Duplicate & collision detection"
     d: "Multiple versions of one package, name mismatches, and same-version hash conflicts."

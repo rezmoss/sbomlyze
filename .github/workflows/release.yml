@@ -27,11 +27,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          # no Actions cache in release jobs: a poisoned build cache would reach shipped binaries
+          cache: false
 
       - name: Validate requested version
         if: github.event_name == 'workflow_dispatch'
@@ -56,7 +59,10 @@ jobs:
         uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
         with:
           repo-checkout: false
+          # empty so setup-go reads go.mod instead of the action's "stable" default
+          go-version-input: ''
           go-version-file: go.mod
+          cache: false
           go-package: ./...
 
   release:
@@ -79,6 +85,8 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          # no Actions cache in release jobs: a poisoned build cache would reach shipped binaries
+          cache: false
 
       - name: Create release tag
         if: github.event_name == 'workflow_dispatch'
@@ -89,6 +97,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "$VERSION" -m "Release $VERSION"
           git push origin "$VERSION"
+
+      # GoReleaser signs checksums.txt keylessly (signs: in .goreleaser.yml)
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       - name: Install Syft
         uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
@@ -144,6 +156,6 @@ jobs:
     needs: release
     permissions:
       contents: write
-    uses: ./.github/workflows/site.yml
+    uses: $/.github/workflows/site.yml
     with:
       tag: ${{ inputs.version || github.ref_name }}

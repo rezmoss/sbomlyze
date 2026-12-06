@@ -80,7 +80,7 @@ Many tools generate SBOMs. Few compare them, and fewer tell you whether a change
 
 - **SBOM diffing**: Compare two SBOMs and see added, removed, and changed components at a glance
 - **Drift classification**: Distinguish version drift from **integrity drift** (a hash changed without a version change, signaling tampering) and metadata drift
-- **Compliance scoring**: Score any SBOM against **NTIA**, **CISA 2025**, and **BSI TR-03183** minimum elements
+- **Compliance scoring**: Score any SBOM against **NTIA**, **CISA 2026**, and **BSI TR-03183** minimum elements
 - **Dependency graph diff**: Track transitive dependencies and supply-chain depth
 - **Multi-format support**: Syft, CycloneDX, SPDX (JSON)
 - **Format conversion**: Convert between CycloneDX, SPDX, and Syft formats
@@ -148,8 +148,21 @@ gh attestation verify ./sbomlyze_0.4.0_Linux_x86_64.tar.gz \
   --signer-workflow rezmoss/sbomlyze/.github/workflows/release.yml
 ```
 
+Releases after v0.8.1 also ship a keyless Sigstore signature of `checksums.txt`
+(`checksums.txt.sigstore.json`). Verify it with Cosign, then check your download
+against the signed checksums:
+
+```bash
+cosign verify-blob checksums.txt \
+  --bundle checksums.txt.sigstore.json \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity-regexp '^https://github\.com/rezmoss/sbomlyze/\.github/workflows/release\.yml@refs/(heads/main|tags/v.+)$'
+sha256sum --ignore-missing -c checksums.txt
+```
+
 Unsigned apt, rpm, and apk repository instructions have been removed until the
-repositories support package-manager-native signature verification.
+repositories support package-manager-native signature verification. The `.deb`,
+`.rpm`, and `.apk` packages remain available as release assets.
 
 **macOS users:** Remove the quarantine flag after downloading:
 
@@ -462,7 +475,7 @@ sbomlyze image.json --compliance --json
 | Framework | Checks | Notable requirements |
 |-----------|--------|----------------------|
 | **NTIA Minimum Elements** (2021) | 7 | name, version, supplier, unique IDs (PURL/CPE), dependency relationships, SBOM author, timestamp |
-| **CISA 2025 Minimum Elements** (Aug 2025 draft) | 10 | adds software producer, license info, **component hash**, and tool name on top of NTIA |
+| **CISA 2026 Minimum Elements** (v2.1, July 2026) | 17 | component producer, license, hex **component hash** with a NIST-approved algorithm, plus SBOM author signature, data format name/version, generation context (CycloneDX `metadata.lifecycles`), tool name/version, SBOM version, and an RFC 9557 timestamp. An explicit "unknown" producer or license (SPDX `NOASSERTION`/`NONE`, CycloneDX `unknown`) counts, as the guidance asks |
 | **BSI TR-03183-2** (v2.1.0, 2025) | 9 | requires component creator contact, **SHA-512 hash**, SPDX-format licenses, and SBOM creator contact |
 
 ### Score Presentation
@@ -888,7 +901,7 @@ The web UI provides drag-and-drop upload, interactive tree view, deep search, an
 
 ### `--compliance`
 
-Score the SBOM against NTIA, CISA 2025, and BSI TR-03183 minimum-element frameworks. See [Compliance Scoring](#compliance-scoring).
+Score the SBOM against NTIA, CISA 2026, and BSI TR-03183 minimum-element frameworks. See [Compliance Scoring](#compliance-scoring).
 
 ```bash
 sbomlyze image.json --compliance

@@ -65,8 +65,22 @@ func extractCycloneDXInfo(bom *cdx.BOM) SBOMInfo {
 	if v := bom.SpecVersion.String(); !strings.HasPrefix(v, "SpecVersion(") {
 		info.SpecVersion = v
 	}
+	if bom.Version > 0 {
+		info.DocVersion = strconv.Itoa(bom.Version)
+	}
+	info.Signed = bom.Signature != nil
 	if bom.Metadata == nil {
 		return info
+	}
+	if bom.Metadata.Lifecycles != nil {
+		for _, l := range *bom.Metadata.Lifecycles {
+			switch {
+			case l.Phase != "":
+				info.Lifecycles = append(info.Lifecycles, string(l.Phase))
+			case l.Name != "":
+				info.Lifecycles = append(info.Lifecycles, l.Name)
+			}
+		}
 	}
 	if bom.Metadata.Component != nil {
 		mc := bom.Metadata.Component
@@ -86,12 +100,14 @@ func extractCycloneDXInfo(bom *cdx.BOM) SBOMInfo {
 		for _, a := range *bom.Metadata.Authors {
 			if a.Name != "" {
 				info.SBOMAuthor = a.Name
+				info.SBOMAuthorContact = strings.TrimSpace(a.Email)
 				break
 			}
 		}
 	}
 	if info.SBOMAuthor == "" && bom.Metadata.Supplier != nil && bom.Metadata.Supplier.Name != "" {
 		info.SBOMAuthor = bom.Metadata.Supplier.Name
+		info.SBOMAuthorContact = cdxEntityContact(bom.Metadata.Supplier)
 	}
 	// ISO-8601 timestamp captured at SBOM compilation time.
 	if bom.Metadata.Timestamp != "" {
@@ -199,12 +215,15 @@ func extractCycloneDXComponents(bom *cdx.BOM, rawComponents []json.RawMessage) [
 		switch {
 		case c.Supplier != nil && c.Supplier.Name != "":
 			comp.Supplier = c.Supplier.Name
+			comp.SupplierContact = cdxEntityContact(c.Supplier)
 		case c.Publisher != "":
 			comp.Supplier = c.Publisher
 		case c.Manufacturer != nil && c.Manufacturer.Name != "":
 			comp.Supplier = c.Manufacturer.Name
+			comp.SupplierContact = cdxEntityContact(c.Manufacturer)
 		case c.Authors != nil && len(*c.Authors) > 0 && (*c.Authors)[0].Name != "":
 			comp.Supplier = (*c.Authors)[0].Name
+			comp.SupplierContact = strings.TrimSpace((*c.Authors)[0].Email)
 		case c.Author != "":
 			comp.Supplier = c.Author
 		}
@@ -230,6 +249,25 @@ func extractCycloneDXComponents(bom *cdx.BOM, rawComponents []json.RawMessage) [
 		comps = append(comps, comp)
 	}
 	return comps
+}
+
+// cdxEntityContact: first contact email, else first URL
+func cdxEntityContact(e *cdx.OrganizationalEntity) string {
+	if e.Contact != nil {
+		for _, c := range *e.Contact {
+			if email := strings.TrimSpace(c.Email); email != "" {
+				return email
+			}
+		}
+	}
+	if e.URL != nil {
+		for _, u := range *e.URL {
+			if u = strings.TrimSpace(u); u != "" {
+				return u
+			}
+		}
+	}
+	return ""
 }
 
 // syftLocationRe: syft:location:N:path
