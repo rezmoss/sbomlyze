@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.1](https://github.com/rezmoss/sbomlyze/compare/v0.8.0...v0.8.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **cli:** list md alias in --format help and error ([aa4ee4c](https://github.com/rezmoss/sbomlyze/commit/aa4ee4c88f32ae55716dfd2c2e691b016308f98a))
+* **cli:** list md alias in --format help and error ([c0c3a5d](https://github.com/rezmoss/sbomlyze/commit/c0c3a5d066aebd059f46e9282a08422635f62e8a))
+* reject unknown --format values and diff-only formats (sarif, junit, markdown/md, patch) on a single SBOM; these previously fell back to text and now exit 1 ([2bb8eec](https://github.com/rezmoss/sbomlyze/commit/2bb8eec87d7adee065408f66e9502131f95a0175))
+
 ## [0.8.0](https://github.com/rezmoss/sbomlyze/compare/v0.7.1...v0.8.0) (2026-11-09)
 
 
