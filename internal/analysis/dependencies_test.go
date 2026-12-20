@@ -1,6 +1,8 @@
 package analysis
 
 import (
+	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/rezmoss/sbomlyze/internal/sbom"
@@ -228,8 +230,8 @@ func TestDepthSummary(t *testing.T) {
 	})
 }
 
-func TestBFSReachable(t *testing.T) {
-	t.Run("finds all reachable nodes", func(t *testing.T) {
+func TestBFS(t *testing.T) {
+	t.Run("finds shortest distances and path", func(t *testing.T) {
 		graph := map[string][]string{
 			"a": {"b", "c"},
 			"b": {"d"},
@@ -237,68 +239,115 @@ func TestBFSReachable(t *testing.T) {
 			"d": {"e"},
 			"e": {},
 		}
-
-		reachable := bfsReachable(graph, "a")
-
-		expected := []string{"b", "c", "d", "e"}
-		for _, node := range expected {
-			if !reachable[node] {
-				t.Errorf("expected %s to be reachable from a", node)
+		budget := 100
+		r, ok := bfs(graph, "a", &budget)
+		if !ok {
+			t.Fatal("unexpected budget exhaustion")
+		}
+		for node, want := range map[string]int{"a": 0, "b": 1, "c": 1, "d": 2, "e": 3} {
+			if r.dist[node] != want {
+				t.Errorf("dist[%s] = %d, want %d", node, r.dist[node], want)
 			}
 		}
-		if reachable["a"] {
-			t.Error("node should not be reachable from itself")
+		if got := r.path("e"); !slices.Equal(got, []string{"a", "b", "d", "e"}) {
+			t.Errorf("path(e) = %v", got)
 		}
 	})
 
 	t.Run("handles cycles", func(t *testing.T) {
-		graph := map[string][]string{
-			"a": {"b"},
-			"b": {"c"},
-			"c": {"a"},
+		graph := map[string][]string{"a": {"b"}, "b": {"c"}, "c": {"a"}}
+		budget := 100
+		r, _ := bfs(graph, "a", &budget)
+		if r.dist["b"] != 1 || r.dist["c"] != 2 || r.dist["a"] != 0 {
+			t.Errorf("unexpected dist %v", r.dist)
 		}
+	})
 
-		reachable := bfsReachable(graph, "a")
-
-		if !reachable["b"] || !reachable["c"] {
-			t.Error("expected b and c to be reachable")
+	t.Run("stops when budget runs out", func(t *testing.T) {
+		graph := chainGraph(100)
+		budget := 10
+		if _, ok := bfs(graph, "n0", &budget); ok {
+			t.Error("expected budget exhaustion")
 		}
 	})
 }
 
-func TestBFSWithPath(t *testing.T) {
-	t.Run("finds shortest path", func(t *testing.T) {
-		graph := map[string][]string{
-			"a": {"b", "c"},
-			"b": {"d"},
-			"c": {"d"},
-			"d": {},
+func chainGraph(n int) map[string][]string {
+	g := make(map[string][]string, n)
+	for i := range n {
+		if i+1 < n {
+			g[fmt.Sprintf("n%d", i)] = []string{fmt.Sprintf("n%d", i+1)}
+		} else {
+			g[fmt.Sprintf("n%d", i)] = nil
 		}
+	}
+	return g
+}
 
-		path, depth := bfsWithPath(graph, "a", "d")
+// must report deepest depth across roots
+func TestTransitiveNewKeepsDeepestRoot(t *testing.T) {
+	before := map[string][]string{"a-root": {}, "z-root": {}}
+	after := map[string][]string{
+		"a-root": {"m"},
+		"m":      {"evil"},
+		"z-root": {"x"},
+		"x":      {"y"},
+		"y":      {"evil"},
+		"evil":   {},
+	}
+	diff := DiffDependencyGraphs(before, after)
+	for _, td := range diff.TransitiveNew {
+		if td.Target == "evil" {
+			if td.Depth != 3 {
+				t.Errorf("evil depth = %d, want 3 (via %v)", td.Depth, td.Via)
+			}
+			if !slices.Equal(td.Via, []string{"z-root", "x", "y", "evil"}) {
+				t.Errorf("evil via = %v", td.Via)
+			}
+			return
+		}
+	}
+	t.Fatal("evil not reported as new transitive dep")
+}
 
-		if depth != 2 {
-			t.Errorf("expected depth 2, got %d", depth)
+func TestTransitiveLongChainIsBounded(t *testing.T) {
+	const n = 20000
+	after := chainGraph(n)
+	before := map[string][]string{"n0": nil}
+	diff := DiffDependencyGraphs(before, after)
+	if diff.Truncated {
+		t.Fatal("single chain should fit the budget")
+	}
+	if len(diff.TransitiveNew) != n-2 {
+		t.Fatalf("got %d new deps, want %d", len(diff.TransitiveNew), n-2)
+	}
+	for _, td := range diff.TransitiveNew {
+		if len(td.Via) > maxViaNodes {
+			t.Fatalf("via for %s has %d nodes, cap is %d", td.Target, len(td.Via), maxViaNodes)
 		}
-		if len(path) != 3 {
-			t.Errorf("expected path length 3, got %d", len(path))
+		if td.Target == fmt.Sprintf("n%d", n-1) {
+			if td.Depth != n-1 || td.Via[0] != "n0" || td.Via[len(td.Via)-1] != td.Target || td.Via[viaHead] != viaElided {
+				t.Errorf("unexpected compacted via %v depth %d", td.Via, td.Depth)
+			}
+			if td.Via[viaHead-1] != fmt.Sprintf("n%d", viaHead-1) || td.Via[viaHead+1] != fmt.Sprintf("n%d", n-viaTail) {
+				t.Errorf("compaction boundary wrong: %v", td.Via)
+			}
 		}
-		if path[0] != "a" || path[len(path)-1] != "d" {
-			t.Error("path should start with a and end with d")
-		}
-	})
+	}
+}
 
-	t.Run("returns -1 for unreachable target", func(t *testing.T) {
-		graph := map[string][]string{
-			"a": {"b"},
-			"b": {},
-			"c": {},
-		}
-
-		_, depth := bfsWithPath(graph, "a", "c")
-
-		if depth != -1 {
-			t.Errorf("expected -1 for unreachable, got %d", depth)
-		}
-	})
+func TestTransitiveCyclicGraphMarksTruncated(t *testing.T) {
+	// dense cycle, no roots
+	const n = 3000
+	after := make(map[string][]string, n)
+	for i := range n {
+		after[fmt.Sprintf("c%d", i)] = []string{fmt.Sprintf("c%d", (i+1)%n), fmt.Sprintf("c%d", (i+7)%n), fmt.Sprintf("c%d", (i+31)%n)}
+	}
+	diff := DiffDependencyGraphs(map[string][]string{}, after)
+	if !diff.Truncated {
+		t.Error("expected Truncated over budget")
+	}
+	if diff.IsEmpty() {
+		t.Error("truncated diff must not report empty")
+	}
 }

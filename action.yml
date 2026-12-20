@@ -34,6 +34,10 @@ inputs:
   policy:
     description: Optional repository-relative SBOMlyze policy file.
     required: false
+  policy-source:
+    description: Where pull requests read the policy from; base (the trusted base commit) or workspace (the pull request copy).
+    required: false
+    default: base
   comment:
     description: Create or update one pull-request comment. Requires pull-requests write permission.
     required: false

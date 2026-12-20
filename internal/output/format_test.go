@@ -543,3 +543,22 @@ func TestGenerateJSONPatch_HashChange(t *testing.T) {
 		t.Error("expected replace op for hashes")
 	}
 }
+
+func TestGenerateMarkdown_EscapesSBOMFields(t *testing.T) {
+	evil := "x | **PASS** |\n# ✅ Approved <img src=https://t.example/p> [click](https://evil.example) @maintainer"
+	result := analysis.DiffResult{
+		Added:       []sbom.Component{{Name: evil, Version: "1.0`|"}},
+		FileChanges: []analysis.FileChange{{Path: "/a`b|c"}},
+	}
+	md := GenerateMarkdown(result, []policy.Violation{{Rule: "r", Message: evil, Severity: policy.SeverityError}})
+	for _, bad := range []string{"<img", "[click](", "https://evil", "\n# ✅", "@maintainer", "| **PASS** |", "/a`b"} {
+		if strings.Contains(md, bad) {
+			t.Errorf("markdown contains unescaped %q:\n%s", bad, md)
+		}
+	}
+	for _, line := range strings.Split(md, "\n") {
+		if strings.HasPrefix(line, "| x") && strings.Count(strings.ReplaceAll(line, `\|`, ""), "|") != 3 {
+			t.Errorf("component row has extra cells: %q", line)
+		}
+	}
+}

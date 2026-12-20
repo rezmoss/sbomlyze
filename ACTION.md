@@ -62,6 +62,7 @@ the SBOMlyze Job Summary remains available.
 | `baseline-url` | for `url` | — | Public HTTPS URL; credentials and the GitHub token are never forwarded. |
 | `baseline-path` | no | `base-sbom-path` | Repository-relative workspace file used by `baseline: file`. |
 | `policy` | no | — | Repository-relative SBOMlyze JSON policy. |
+| `policy-source` | no | `base` | On pull requests, read `policy` from the base commit (`base`) or the checked-out pull request (`workspace`). |
 | `comment` | no | `false` | Create or update one PR comment. |
 | `github-token` | no | `github.token` | Token used for provenance, comments, release assets, and workflow artifacts. |
 | `sarif` | no | `false` | Generate `report-sarif`. |
@@ -180,6 +181,11 @@ failures, and the Job Summary remains available. Do not use
 
 - SBOM, policy, and baseline paths must stay inside the repository; absolute
   paths, traversal, symlink escape, and unsafe archive entries are rejected.
+- On pull requests the policy is read from the base commit, so a pull request
+  cannot weaken the rules it is checked against. This needs the base commit in
+  the checkout (`fetch-depth: 0`). A policy that does not exist at the base yet
+  is read from the pull request. Set `policy-source: workspace` to always use
+  the checked-out copy.
 - Head, baseline, and policy files are limited to 50 MiB. Command output,
   downloads, comments, and summaries have separate bounded limits.
 - The exact release archive and `checksums.txt` are downloaded only over HTTPS

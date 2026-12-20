@@ -2,6 +2,7 @@ package sbom
 
 import (
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -489,5 +490,66 @@ func TestParseCycloneDX_LicenseExpressions(t *testing.T) {
 	}
 	if len(got["mixed"]) != 2 {
 		t.Errorf("mixed: expected id + expression = 2 licenses, got %v", got["mixed"])
+	}
+}
+
+func TestParseCycloneDX_NestedComponents(t *testing.T) {
+	jsonDoc := []byte(`{
+  "bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
+  "components": [
+    {"type": "library", "name": "parent", "version": "1.0", "bom-ref": "parent",
+     "components": [
+       {"type": "library", "name": "child", "version": "2.0", "bom-ref": "child",
+        "licenses": [{"license": {"id": "AGPL-3.0-only"}}],
+        "components": [{"type": "library", "name": "grandchild", "version": "3.0", "bom-ref": "grandchild"}]}
+     ]}
+  ],
+  "dependencies": [{"ref": "parent", "dependsOn": ["child"]}, {"ref": "child", "dependsOn": ["grandchild"]}]
+}`)
+	xmlDoc := []byte(`<?xml version="1.0"?>
+<bom xmlns="http://cyclonedx.org/schema/bom/1.5" version="1">
+  <components>
+    <component type="library" bom-ref="parent"><name>parent</name><version>1.0</version>
+      <components>
+        <component type="library" bom-ref="child"><name>child</name><version>2.0</version>
+          <licenses><license><id>AGPL-3.0-only</id></license></licenses>
+          <components>
+            <component type="library" bom-ref="grandchild"><name>grandchild</name><version>3.0</version></component>
+          </components>
+        </component>
+      </components>
+    </component>
+  </components>
+</bom>`)
+	for name, parse := range map[string]func() ([]Component, error){
+		"json": func() ([]Component, error) { return ParseCycloneDX(jsonDoc) },
+		"xml":  func() ([]Component, error) { return ParseCycloneDXXML(xmlDoc) },
+	} {
+		comps, err := parse()
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if len(comps) != 3 {
+			t.Fatalf("%s: expected parent, child and grandchild, got %d components", name, len(comps))
+		}
+		byName := map[string]Component{}
+		for _, c := range comps {
+			byName[c.Name] = c
+		}
+		child := byName["child"]
+		if child.Version != "2.0" || len(child.Licenses) != 1 || child.Licenses[0] != "AGPL-3.0-only" {
+			t.Errorf("%s: nested child not extracted correctly: %+v", name, child)
+		}
+		if name == "json" {
+			if child.RawJSON == nil || !strings.Contains(string(child.RawJSON), `"grandchild"`) || strings.Contains(string(byName["grandchild"].RawJSON), `"child"`) {
+				t.Errorf("json: nested RawJSON misaligned: child=%s grandchild=%s", child.RawJSON, byName["grandchild"].RawJSON)
+			}
+		}
+	}
+	comps, _ := ParseCycloneDX(jsonDoc)
+	for _, c := range comps {
+		if c.Name == "child" && (len(c.Dependencies) != 1 || !c.DepsDeclared) {
+			t.Errorf("nested component dependencies not resolved: %+v", c.Dependencies)
+		}
 	}
 }

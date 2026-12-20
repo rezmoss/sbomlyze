@@ -170,12 +170,40 @@ func cycloneDXOSInfo(info *SBOMInfo, bom *cdx.BOM) {
 	}
 }
 
+// component + raw JSON (nil for XML)
+type cdxEntry struct {
+	c   cdx.Component
+	raw json.RawMessage
+}
+
+// depth-first incl nested components, parents first
+func flattenCycloneDX(list *[]cdx.Component, raws []json.RawMessage, out []cdxEntry) []cdxEntry {
+	if list == nil {
+		return out
+	}
+	for i, c := range *list {
+		e := cdxEntry{c: c}
+		if i < len(raws) {
+			e.raw = raws[i]
+		}
+		out = append(out, e)
+		if c.Components != nil && len(*c.Components) > 0 {
+			var nested struct {
+				Components []json.RawMessage `json:"components"`
+			}
+			if e.raw != nil {
+				_ = json.Unmarshal(e.raw, &nested)
+			}
+			out = flattenCycloneDX(c.Components, nested.Components, out)
+		}
+	}
+	return out
+}
+
 func extractCycloneDXComponents(bom *cdx.BOM, rawComponents []json.RawMessage) []Component {
 	var comps []Component
-	if bom.Components == nil {
-		return comps
-	}
-	for i, c := range *bom.Components {
+	for _, e := range flattenCycloneDX(bom.Components, rawComponents, nil) {
+		c := e.c
 		comp := Component{
 			Name:      c.Name,
 			Version:   c.Version,
@@ -242,9 +270,7 @@ func extractCycloneDXComponents(bom *cdx.BOM, rawComponents []json.RawMessage) [
 				}
 			}
 		}
-		if i < len(rawComponents) {
-			comp.RawJSON = rawComponents[i]
-		}
+		comp.RawJSON = e.raw
 		comp.ID = identity.ComputeID(comp.ToIdentity())
 		comps = append(comps, comp)
 	}

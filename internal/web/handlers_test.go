@@ -2,6 +2,7 @@ package web
 
 import (
 	"bytes"
+	"fmt"
 	"encoding/json"
 	"mime/multipart"
 	"net/http"
@@ -524,3 +525,36 @@ func TestHandleSearch_NoResults(t *testing.T) {
 	}
 }
 
+
+func TestTreeBuilderBoundsDenseCyclicGraph(t *testing.T) {
+	// dense cyclic graph, no roots
+	const n = 1000
+	compMap := make(map[string]sbom.Component, n)
+	ids := make([]string, n)
+	for i := range n {
+		ids[i] = fmt.Sprintf("c%d", i)
+		compMap[ids[i]] = sbom.Component{ID: ids[i], Name: ids[i]}
+	}
+	graph := make(map[string][]string, n)
+	for _, id := range ids {
+		graph[id] = ids
+	}
+	b := &treeBuilder{depGraph: graph, compMap: compMap, budget: maxTreeCost, onPath: map[string]bool{}}
+	count := 0
+	var walk func(TreeNode)
+	walk = func(node TreeNode) {
+		count++
+		for _, c := range node.Children {
+			if c.ID == node.ID {
+				t.Fatalf("node %s expanded as its own child", node.ID)
+			}
+			walk(c)
+		}
+	}
+	for _, id := range ids {
+		walk(b.node(compMap[id], 0))
+	}
+	if count > 2*n {
+		t.Errorf("tree expanded to %d nodes, budget ignored", count)
+	}
+}

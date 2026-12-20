@@ -52,10 +52,15 @@ func Serve(port int) error {
 	// Loopback only: the API is unauthenticated and holds the uploaded SBOM.
 	srv := &http.Server{
 		Addr:              fmt.Sprintf("127.0.0.1:%d", port),
-		Handler:           loopbackHostOnly(mux),
+		Handler:           secureHandler(mux),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	return srv.ListenAndServe()
+}
+
+// host check + CSRF protection
+func secureHandler(next http.Handler) http.Handler {
+	return loopbackHostOnly(http.NewCrossOriginProtection().Handler(next))
 }
 
 // loopbackHostOnly rejects requests whose Host is not a loopback name, so a

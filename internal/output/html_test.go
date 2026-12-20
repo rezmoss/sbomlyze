@@ -314,3 +314,21 @@ func TestGenerateHTML_ChangedDriftTypes(t *testing.T) {
 		t.Error("expected Metadata drift type")
 	}
 }
+
+func TestGenerateHTMLStats_EscapesSBOMFields(t *testing.T) {
+	payload := `<img src=x onerror=alert(1)>`
+	info := sbom.SBOMInfo{ToolName: payload, SourceName: payload, SchemaVersion: payload}
+	stats := analysis.Stats{
+		ByType:         map[string]int{payload: 1},
+		ByLicense:      map[string]int{payload: 1},
+		DuplicateCount: 1,
+		Duplicates:     []analysis.DuplicateGroup{{Name: payload, Versions: []string{payload}}},
+	}
+	out := GenerateHTMLStats(stats, info, analysis.KeyFindings{})
+	if strings.Contains(out, "<img") {
+		t.Fatalf("stats report contains unescaped markup:\n%s", out)
+	}
+	if !strings.Contains(out, "&lt;img src=x onerror=alert(1)&gt;") {
+		t.Error("expected escaped payload in report")
+	}
+}

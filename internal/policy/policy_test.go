@@ -319,6 +319,17 @@ func TestMaxDepth(t *testing.T) {
 	})
 }
 
+func TestTruncatedGraphFailsClosed(t *testing.T) {
+	result := analysis.DiffResult{Dependencies: &analysis.DependencyDiff{Truncated: true}}
+	violations := Evaluate(Policy{MaxDepth: 3}, result)
+	if len(violations) != 1 || violations[0].Rule != "dependency_graph_too_large" || violations[0].Severity != SeverityError {
+		t.Fatalf("expected one dependency_graph_too_large error, got %+v", violations)
+	}
+	if v := Evaluate(Policy{}, result); len(v) != 0 {
+		t.Errorf("no transitive rules, want none, got %+v", v)
+	}
+}
+
 func TestWarnSupplierChange(t *testing.T) {
 	t.Run("warns when supplier changes", func(t *testing.T) {
 		policy := Policy{WarnSupplierChange: true}

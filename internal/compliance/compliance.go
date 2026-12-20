@@ -10,6 +10,7 @@ import (
 
 	"github.com/github/go-spdx/v2/spdxexp"
 	"github.com/rezmoss/sbomlyze/internal/sbom"
+	"github.com/rezmoss/sbomlyze/internal/textsafe"
 )
 
 // Standard identifies a compliance framework.
@@ -509,7 +510,7 @@ func PrintReport(report Report) {
 	printFrameworkReport(report.CISA)
 	printFrameworkReport(report.BSI)
 
-	fmt.Printf("\n📊 Overall Compliance Score: %d/100\n", report.Overall)
+	textsafe.Printf("\n📊 Overall Compliance Score: %d/100\n", report.Overall)
 }
 
 func printFrameworkReport(fr *FrameworkResult) {
@@ -517,18 +518,18 @@ func printFrameworkReport(fr *FrameworkResult) {
 		return
 	}
 
-	fmt.Printf("\n%c %s Compliance\n", frameworkIcon(fr.Score), fr.Standard)
-	fmt.Printf("%s\n", strings.Repeat("=", 40))
-	fmt.Printf("Score: %d/%d (%d/%d checks passed)\n\n", fr.Score, fr.MaxScore, fr.Passed, fr.Total)
+	textsafe.Printf("\n%c %s Compliance\n", frameworkIcon(fr.Score), fr.Standard)
+	textsafe.Printf("%s\n", strings.Repeat("=", 40))
+	textsafe.Printf("Score: %d/%d (%d/%d checks passed)\n\n", fr.Score, fr.MaxScore, fr.Passed, fr.Total)
 
 	for _, c := range fr.Checks {
 		icon := "✅"
 		if !c.Passed {
 			icon = "❌"
 		}
-		fmt.Printf("  %s %-30s %s\n", icon, c.Name, c.Details)
+		textsafe.Printf("  %s %-30s %s\n", icon, c.Name, c.Details)
 		if !c.Passed {
-			fmt.Printf("     %s\n", c.Description)
+			textsafe.Printf("     %s\n", c.Description)
 		}
 	}
 }
