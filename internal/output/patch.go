@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/rezmoss/sbomlyze/internal/analysis"
+	"github.com/rezmoss/sbomlyze/internal/sbom"
 )
 
 // JSONPatchOp is a JSON Patch operation (RFC 6902).
@@ -66,12 +67,12 @@ func GenerateJSONPatch(result analysis.DiffResult) []JSONPatchOp {
 			})
 		}
 
-		if op := supplierOp(c.Before.Supplier, c.After.Supplier); op != "" {
-			patch := JSONPatchOp{Op: op, Path: fmt.Sprintf("/components/%s/supplier", ref)}
-			if op != "remove" {
-				patch.Value = c.After.Supplier
-			}
-			ops = append(ops, patch)
+		if !sbom.SameSupplier(c.Before.Supplier, c.After.Supplier) {
+			ops = append(ops, JSONPatchOp{
+				Op:    "replace",
+				Path:  fmt.Sprintf("/components/%s/supplier", ref),
+				Value: c.After.Supplier,
+			})
 		}
 
 		if !maps.Equal(c.Before.Hashes, c.After.Hashes) {
@@ -101,18 +102,4 @@ func GenerateJSONPatch(result analysis.DiffResult) []JSONPatchOp {
 	}
 
 	return ops
-}
-
-// supplierOp: RFC 6902 op, "" if unchanged
-func supplierOp(before, after string) string {
-	switch {
-	case before == after:
-		return ""
-	case before == "":
-		return "add"
-	case after == "":
-		return "remove"
-	default:
-		return "replace"
-	}
 }

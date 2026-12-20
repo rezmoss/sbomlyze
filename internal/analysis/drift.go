@@ -147,6 +147,9 @@ type DiffResult struct {
 
 	// SharedPackages: pkgs on both sides (incl. moved)
 	SharedPackages int `json:"-"`
+
+	// supplier gained/lost; policy-only, not a diff
+	SupplierPresence []SupplierPresenceChange `json:"-"`
 }
 
 // HasChanges: any diff that fails a change gate
@@ -154,6 +157,11 @@ func (r DiffResult) HasChanges() bool {
 	return len(r.Added) > 0 || len(r.Removed) > 0 || len(r.Changed) > 0 ||
 		len(r.Moved) > 0 || len(r.FileChanges) > 0 || len(r.FilesAdded) > 0 ||
 		len(r.FilesRemoved) > 0 || len(r.OwnedFileDrift) > 0 || r.SourceChange != nil || r.OSChange != nil
+}
+
+// SupplierPresenceChange: supplier only on one side
+type SupplierPresenceChange struct {
+	Name, Before, After string
 }
 
 // OSChange: base OS release changed (e.g. Debian 12.10 -> 12.12)
@@ -223,7 +231,7 @@ func ClassifyDrift(before, after sbom.Component) DriftInfo {
 		return drift
 	}
 
-	if len(drift.LicensesDiff) > 0 || before.Supplier != after.Supplier {
+	if len(drift.LicensesDiff) > 0 || !sbom.SameSupplier(before.Supplier, after.Supplier) {
 		drift.Type = DriftTypeMetadata
 		return drift
 	}

@@ -155,3 +155,30 @@ func TestHashKind_SlashTruncatedSHA512(t *testing.T) {
 		t.Errorf("SHA512/256 vs SHA512-256 change hidden: %v", changes)
 	}
 }
+
+// cross-format: missing/reformatted supplier isn't a change
+func TestSameSupplier(t *testing.T) {
+	cases := []struct {
+		a, b string
+		same bool
+	}{
+		{"Acme", "Mallory", false},
+		{"Acme", "", true},
+		{"", "Acme", true},
+		{"Santiago Vila <sanvila@debian.org>", "Santiago Vila (sanvila@debian.org)", true},
+		{"APT  Team", "APT Team", true},
+		{"https://vendor.example/TeamA", "https://vendor.example/teama", false}, // URL paths are case-sensitive
+		{"https://vendor.example/team()", "https://vendor.example/team", false},
+		{"https://vendor.example/(a@b)", "https://vendor.example/<a@b>", false}, // no space: not an email wrapper
+		{"Ann ()", "Ann <>", true},
+		{"Ann (a@x.org)", "Ann <b@x.org>", false},
+		{"A <a@x.org>, B <b@x.org>", "A (a@x.org), B (b@x.org)", true}, // multiple maintainers
+		{"A <a@x.org>, B <b@x.org>", "A (a@x.org), C (c@x.org)", false},
+		{"Acme (Team)", "Acme <Team>", false}, // not an email
+	}
+	for _, tc := range cases {
+		if got := SameSupplier(tc.a, tc.b); got != tc.same {
+			t.Errorf("SameSupplier(%q, %q) = %v, want %v", tc.a, tc.b, got, tc.same)
+		}
+	}
+}

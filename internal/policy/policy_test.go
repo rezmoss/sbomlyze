@@ -676,3 +676,20 @@ func TestIdentifiedOSGetsPackagePolicies(t *testing.T) {
 		t.Errorf("got %+v", v)
 	}
 }
+
+// warn_supplier_change fires on supplier gained/lost alone
+func TestWarnSupplierPresenceEndToEnd(t *testing.T) {
+	mk := func(s string) []sbom.Component {
+		return []sbom.Component{{ID: "pkg:npm/a@1", Name: "a", Version: "1", PURL: "pkg:npm/a@1", Supplier: s}}
+	}
+	pol := Policy{WarnSupplierChange: true}
+	for _, tc := range [][2]string{{"Acme", ""}, {"", "Acme"}, {"Acme", "Mallory"}, {"https://v.example/TeamA", "https://v.example/teama"}} {
+		v := Evaluate(pol, analysis.DiffComponents(mk(tc[0]), mk(tc[1])))
+		if len(v) != 1 || v[0].Rule != "warn_supplier_change" || v[0].Severity != SeverityWarning {
+			t.Errorf("%q -> %q: violations = %+v", tc[0], tc[1], v)
+		}
+	}
+	if v := Evaluate(pol, analysis.DiffComponents(mk("Ann <a@x.org>"), mk("Ann (a@x.org)"))); len(v) != 0 {
+		t.Errorf("formatting-only supplier difference warned: %+v", v)
+	}
+}

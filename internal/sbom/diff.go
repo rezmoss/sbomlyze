@@ -15,7 +15,7 @@ func CompareComponents(before, after Component) []string {
 	if !SameLicenses(before.Licenses, after.Licenses) {
 		changes = append(changes, fmt.Sprintf("licenses: %v -> %v", before.Licenses, after.Licenses))
 	}
-	if before.Supplier != after.Supplier {
+	if !SameSupplier(before.Supplier, after.Supplier) {
 		changes = append(changes, fmt.Sprintf("supplier: %q -> %q", before.Supplier, after.Supplier))
 	}
 	// folded kinds; all values compared

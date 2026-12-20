@@ -264,3 +264,22 @@ func TestDiffComponents_MovedSupplierChange(t *testing.T) {
 		t.Fatalf("supplier change on moved package lost: %+v", result.Changed)
 	}
 }
+
+// supplier gained/lost: no diff, kept for policy
+func TestDiffComponents_SupplierPresenceOnly(t *testing.T) {
+	mk := func(s string) []sbom.Component {
+		return []sbom.Component{{ID: "pkg:npm/a@1", Name: "a", Version: "1", PURL: "pkg:npm/a@1", Supplier: s}}
+	}
+	for _, tc := range [][2]string{{"Acme", ""}, {"", "Acme"}} {
+		r := DiffComponents(mk(tc[0]), mk(tc[1]))
+		if r.HasChanges() || len(r.Changed) != 0 {
+			t.Errorf("%q -> %q: presence-only counted as change: %+v", tc[0], tc[1], r.Changed)
+		}
+		if len(r.SupplierPresence) != 1 || r.SupplierPresence[0].Before != tc[0] || r.SupplierPresence[0].After != tc[1] {
+			t.Errorf("%q -> %q: presence = %+v", tc[0], tc[1], r.SupplierPresence)
+		}
+	}
+	if r := DiffComponents(mk("Acme"), mk("Acme")); len(r.SupplierPresence) != 0 {
+		t.Errorf("unchanged supplier recorded: %+v", r.SupplierPresence)
+	}
+}

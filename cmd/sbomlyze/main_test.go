@@ -886,3 +886,21 @@ func TestStructuredFormatsReportParseWarnings(t *testing.T) {
 		t.Error("single-file html: warnings missing from stderr")
 	}
 }
+
+// same image, 3 formats: no diff (showcase)
+func TestCrossFormatSameImageNoDiff(t *testing.T) {
+	file := func(ext string) string {
+		return testdataPath(filepath.Join("showcase", "nginx-1.28.0-dec."+ext+".json"))
+	}
+	for _, pair := range [][2]string{{"syft", "cdx"}, {"syft", "spdx"}, {"cdx", "spdx"}} {
+		stdout, stderr, code := runCLI(file(pair[0]), file(pair[1]), "--no-pager")
+		if code != 0 || !strings.Contains(stdout, "No differences found") {
+			t.Errorf("%s vs %s: exit %d, stderr %q\n%s", pair[0], pair[1], code, stderr, firstLines(stdout, 15))
+		}
+	}
+}
+
+func firstLines(s string, n int) string {
+	lines := strings.SplitN(s, "\n", n+1)
+	return strings.Join(lines[:min(n, len(lines))], "\n")
+}

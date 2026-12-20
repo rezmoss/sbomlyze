@@ -221,8 +221,16 @@ func Evaluate(policy Policy, result analysis.DiffResult) []Violation {
 	}
 
 	if policy.WarnSupplierChange {
+		// gained/lost: not in diff, still warned
+		for _, sp := range result.SupplierPresence {
+			violations = append(violations, Violation{
+				Rule:     "warn_supplier_change",
+				Message:  fmt.Sprintf("%s: supplier %q -> %q", sp.Name, sp.Before, sp.After),
+				Severity: SeverityWarning,
+			})
+		}
 		for _, changed := range result.Changed {
-			if changed.Before.Supplier != changed.After.Supplier &&
+			if sbom.SupplierKey(changed.Before.Supplier) != sbom.SupplierKey(changed.After.Supplier) &&
 				(changed.Before.Supplier != "" || changed.After.Supplier != "") {
 				violations = append(violations, Violation{
 					Rule:     "warn_supplier_change",

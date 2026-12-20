@@ -130,6 +130,7 @@ func (m *matcher) pair(b, a occurrence) {
 	delta := m.ownedFiles(b, a, loc)
 	changes := sbom.CompareComponents(b.c, a.c)
 	if len(changes) == 0 {
+		m.supplierPresence(b.c, a.c)
 		return
 	}
 	drift := ClassifyDrift(b.c, a.c)
@@ -160,6 +161,15 @@ func (m *matcher) ownedFiles(b, a occurrence, loc string) *FileDelta {
 		})
 	}
 	return &delta
+}
+
+// supplierPresence: records supplier gained/lost for policy
+func (m *matcher) supplierPresence(b, a sbom.Component) {
+	if (b.Supplier == "") != (a.Supplier == "") {
+		m.result.SupplierPresence = append(m.result.SupplierPresence, SupplierPresenceChange{
+			Name: b.Name, Before: b.Supplier, After: a.Supplier,
+		})
+	}
 }
 
 func (m *matcher) countCoverage(before, after map[string]string) {
@@ -390,8 +400,11 @@ func (m *matcher) matchMoved(bs, as []occurrence) ([]occurrence, []occurrence) {
 		if len(lics) > 0 {
 			changes = append(changes, fmt.Sprintf("licenses: %v -> %v", b.c.Licenses, a.c.Licenses))
 		}
-		if b.c.Supplier != a.c.Supplier {
+		if !sbom.SameSupplier(b.c.Supplier, a.c.Supplier) {
 			changes = append(changes, fmt.Sprintf("supplier: %q -> %q", b.c.Supplier, a.c.Supplier))
+		}
+		if len(changes) == 0 {
+			m.supplierPresence(b.c, a.c)
 		}
 		if len(changes) > 0 {
 			result.Changed = append(result.Changed, ChangedComponent{

@@ -565,11 +565,13 @@ func TestGenerateMarkdown_EscapesSBOMFields(t *testing.T) {
 
 func TestGenerateJSONPatch_SupplierChange(t *testing.T) {
 	cases := []struct {
-		before, after, op string
+		before, after string
+		want          bool
 	}{
-		{"Acme", "Mallory", "replace"},
-		{"", "Mallory", "add"},
-		{"Acme", "", "remove"},
+		{"Acme", "Mallory", true},
+		{"", "Mallory", false},                    // one format omits it
+		{"Acme", "", false},                       // same
+		{"Ann <a@x.org>", "Ann (a@x.org)", false}, // Syft vs SPDX spelling
 	}
 	for _, tc := range cases {
 		result := analysis.DiffResult{Changed: []analysis.ChangedComponent{{
@@ -578,11 +580,14 @@ func TestGenerateJSONPatch_SupplierChange(t *testing.T) {
 			After:  sbom.Component{Version: "1", Supplier: tc.after},
 		}}}
 		ops := GenerateJSONPatch(result)
-		if len(ops) != 1 || ops[0].Op != tc.op || ops[0].Path != "/components/pkg:npm/a@1/supplier" {
-			t.Fatalf("%q -> %q: ops = %+v", tc.before, tc.after, ops)
+		if !tc.want {
+			if len(ops) != 0 {
+				t.Errorf("%q -> %q: want no op, got %+v", tc.before, tc.after, ops)
+			}
+			continue
 		}
-		if tc.op == "remove" && ops[0].Value != nil || tc.op != "remove" && ops[0].Value != tc.after {
-			t.Errorf("%q -> %q: value = %v", tc.before, tc.after, ops[0].Value)
+		if len(ops) != 1 || ops[0].Op != "replace" || ops[0].Path != "/components/pkg:npm/a@1/supplier" || ops[0].Value != tc.after {
+			t.Errorf("%q -> %q: ops = %+v", tc.before, tc.after, ops)
 		}
 	}
 }
