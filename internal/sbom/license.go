@@ -1,8 +1,10 @@
 package sbom
 
 import (
+	"math"
 	"slices"
 	"strings"
+	"unicode"
 )
 
 // LicenseTerms: canonical license keys for comparison
@@ -143,22 +145,53 @@ func SameLicenses(a, b []string) bool {
 
 // stripOuterParens: "(A AND B)" -> "A AND B"
 func stripOuterParens(s string) string {
-	for len(s) > 1 && s[0] == '(' && s[len(s)-1] == ')' {
-		depth := 0
-		for i := 0; i < len(s)-1; i++ {
-			switch s[i] {
-			case '(':
-				depth++
-			case ')':
-				depth--
-			}
-			if depth == 0 {
-				return s // first paren closes early: "(A) OR (B)"
-			}
-		}
-		s = strings.TrimSpace(s[1 : len(s)-1])
+	if !wrapped(s) {
+		return s
 	}
-	return s
+	// windows[k]: s after k strips
+	type window struct{ lo, hi int } // inclusive byte offsets
+	windows := []window{{0, len(s) - 1}}
+	for w := windows[0]; wrapped(s[w.lo : w.hi+1]); w = windows[len(windows)-1] {
+		inner := s[w.lo+1 : w.hi]
+		left := strings.TrimLeftFunc(inner, unicode.IsSpace)
+		lo := w.lo + 1 + len(inner) - len(left)
+		windows = append(windows, window{lo, lo + len(strings.TrimRightFunc(left, unicode.IsSpace)) - 1})
+	}
+	// depth[i]: paren depth before byte i
+	last := len(windows) - 2
+	depth := make([]int32, windows[0].hi+2)
+	for i := 0; i <= windows[0].hi; i++ {
+		depth[i+1] = depth[i]
+		switch s[i] {
+		case '(':
+			depth[i+1]++
+		case ')':
+			depth[i+1]--
+		}
+	}
+	// first refused strip; nested ranges, one pass
+	firstRefused := last + 1
+	a, b := windows[last].lo+1, windows[last].lo
+	minDepth := int32(math.MaxInt32)
+	for k := last; k >= 0; k-- {
+		for a > windows[k].lo+1 {
+			a--
+			minDepth = min(minDepth, depth[a])
+		}
+		for b < windows[k].hi {
+			b++
+			minDepth = min(minDepth, depth[b])
+		}
+		if minDepth <= depth[windows[k].lo] {
+			firstRefused = k
+		}
+	}
+	w := windows[firstRefused]
+	return s[w.lo : w.hi+1]
+}
+
+func wrapped(s string) bool {
+	return len(s) > 1 && s[0] == '(' && s[len(s)-1] == ')'
 }
 
 // LicenseIDs: every license id in the expressions (AND/OR/WITH split)

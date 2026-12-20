@@ -1,6 +1,9 @@
 package sbom
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestCompareComponents_NoChanges(t *testing.T) {
 	c := Component{
@@ -77,3 +80,78 @@ func TestCompareComponents_HashAdded(t *testing.T) {
 	}
 }
 
+func TestCompareComponents_DigestKindsFoldAcrossFormats(t *testing.T) {
+	cdx := Component{Version: "1", Hashes: map[string]string{"SHA-256": "aaaa"}}
+	spdx := Component{Version: "1", Hashes: map[string]string{"SHA256": "bbbb"}}
+	if changes := CompareComponents(cdx, spdx); len(changes) != 1 {
+		t.Errorf("SHA-256 vs SHA256 change not reported: %v", changes)
+	}
+	full := Component{Version: "1", Hashes: map[string]string{"SHA-256": strings.Repeat("a", 64)}}
+	same := Component{Version: "1", Hashes: map[string]string{"sha256": strings.Repeat("A", 64)}}
+	if changes := CompareComponents(full, same); len(changes) != 0 {
+		t.Errorf("same hex digest in other case/kind spelling reported: %v", changes)
+	}
+	b64a := Component{Version: "1", Digests: map[string]string{DigestGoH1: "h1:abcD="}}
+	b64b := Component{Version: "1", Digests: map[string]string{DigestGoH1: "h1:abcd="}}
+	if changes := CompareComponents(b64a, b64b); len(changes) != 1 {
+		t.Errorf("base64 digests must stay case-sensitive: %v", changes)
+	}
+}
+
+func TestCompareComponents_SupplierChange(t *testing.T) {
+	before := Component{Version: "1", Supplier: "Acme"}
+	after := Component{Version: "1", Supplier: "Mallory"}
+	changes := CompareComponents(before, after)
+	if len(changes) != 1 || changes[0] != `supplier: "Acme" -> "Mallory"` {
+		t.Errorf("supplier change not reported: %v", changes)
+	}
+}
+
+// conflicting alias can't hide change, both ways
+func TestCompareComponents_ConflictingDigestAliases(t *testing.T) {
+	one := Component{Version: "1", Hashes: map[string]string{"SHA256": "aaaa"}}
+	two := Component{Version: "1", Hashes: map[string]string{"SHA-256": "aaaa", "SHA256": "bbbb"}}
+	if changes := CompareComponents(one, two); len(changes) != 1 {
+		t.Errorf("one -> two: want a hash change, got %v", changes)
+	}
+	if changes := CompareComponents(two, one); len(changes) != 1 {
+		t.Errorf("two -> one: want a hash change, got %v", changes)
+	}
+	full := Component{Version: "1", Hashes: map[string]string{"SHA256": strings.Repeat("a", 64)}}
+	same := Component{Version: "1", Hashes: map[string]string{"sha256": strings.Repeat("A", 64), "SHA-256": strings.Repeat("a", 64)}}
+	if changes := CompareComponents(full, same); len(changes) != 0 {
+		t.Errorf("same value, two spellings reported: %v", changes)
+	}
+}
+
+// hex-looking base64 stays case-sensitive
+func TestCompareComponents_HexLookingBase64(t *testing.T) {
+	upper := Component{Version: "1", Hashes: map[string]string{"SHA-384": strings.Repeat("A", 64)}}
+	lower := Component{Version: "1", Hashes: map[string]string{"SHA-384": strings.Repeat("a", 64)}}
+	if changes := CompareComponents(upper, lower); len(changes) != 1 {
+		t.Errorf("base64 SHA-384 case change missed: %v", changes)
+	}
+	hexUpper := Component{Version: "1", Hashes: map[string]string{"SHA-384": strings.Repeat("A", 96)}}
+	hexLower := Component{Version: "1", Hashes: map[string]string{"sha384": strings.Repeat("a", 96)}}
+	if changes := CompareComponents(hexUpper, hexLower); len(changes) != 0 {
+		t.Errorf("hex SHA-384 case change reported: %v", changes)
+	}
+}
+
+func TestHashKind_SlashTruncatedSHA512(t *testing.T) {
+	for _, alg := range []string{"SHA512/256", "SHA-512/256", "SHA512-256", "sha512_256"} {
+		if got := HashKind(alg); got != "sha512256" {
+			t.Errorf("HashKind(%q) = %q, want sha512256", alg, got)
+		}
+	}
+	hex := strings.Repeat("ab", 32)
+	a := Component{Version: "1", Hashes: map[string]string{"SHA512/256": strings.ToUpper(hex)}}
+	b := Component{Version: "1", Hashes: map[string]string{"SHA512-256": hex}}
+	if changes := CompareComponents(a, b); len(changes) != 0 {
+		t.Errorf("same 64-hex SHA512/256 in other case/spelling reported: %v", changes)
+	}
+	c := Component{Version: "1", Hashes: map[string]string{"SHA512-256": strings.Repeat("cd", 32)}}
+	if changes := CompareComponents(a, c); len(changes) != 1 {
+		t.Errorf("SHA512/256 vs SHA512-256 change hidden: %v", changes)
+	}
+}

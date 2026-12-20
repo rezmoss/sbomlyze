@@ -51,3 +51,48 @@ func TestMarkdown(t *testing.T) {
 		t.Errorf("MarkdownCode = %q", got)
 	}
 }
+
+func TestCopySanitizesDeepWithoutMutating(t *testing.T) {
+	type inner struct{ Tags []string }
+	type sample struct {
+		Name  string
+		Raw   []byte
+		Map   map[string]int
+		Ptr   *inner
+		Count int
+	}
+	orig := sample{
+		Name:  "a\x1b[2J",
+		Raw:   []byte("keep\x1b"),
+		Map:   map[string]int{"k\x07": 1},
+		Ptr:   &inner{Tags: []string{"t\u202e"}},
+		Count: 3,
+	}
+	got := Copy(orig)
+	if got.Name != `a\x1b[2J` || got.Map[`k\x07`] != 1 || got.Ptr.Tags[0] != `t\u202e` || got.Count != 3 {
+		t.Errorf("unexpected copy: %+v %+v", got, got.Ptr)
+	}
+	if string(got.Raw) != "keep\x1b" {
+		t.Error("byte slices must be kept as-is")
+	}
+	if orig.Name != "a\x1b[2J" || orig.Ptr.Tags[0] != "t\u202e" || orig.Map["k\x07"] != 1 {
+		t.Error("Copy mutated its input")
+	}
+}
+
+func TestLinesKeepsNewlines(t *testing.T) {
+	if got := Lines("a\x1b\nb\u009b"); got != "a\\x1b\nb\\x9b" {
+		t.Errorf("Lines = %q", got)
+	}
+}
+
+func TestCopyMapKeyCollisionsKeepAllEntries(t *testing.T) {
+	in := map[string]int{"MIT\x1b": 1, `MIT\x1b`: 2, "Apache-2.0": 3}
+	for range 20 { // map order is random; result must not be
+		got := Copy(in)
+		want := map[string]int{`MIT\x1b`: 1, `MIT\x1b (2)`: 2, "Apache-2.0": 3}
+		if len(got) != 3 || got[`MIT\x1b`] != want[`MIT\x1b`] || got[`MIT\x1b (2)`] != want[`MIT\x1b (2)`] || got["Apache-2.0"] != 3 {
+			t.Fatalf("Copy = %v, want %v", got, want)
+		}
+	}
+}

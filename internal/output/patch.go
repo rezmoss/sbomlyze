@@ -35,6 +35,15 @@ func GenerateJSONPatch(result analysis.DiffResult) []JSONPatchOp {
 		})
 	}
 
+	// moves first; updates may target new path
+	for _, m := range result.Moved {
+		ops = append(ops, JSONPatchOp{
+			Op:   "move",
+			From: fmt.Sprintf("/components/%s@%s", m.ID, m.From),
+			Path: fmt.Sprintf("/components/%s@%s", m.ID, m.To),
+		})
+	}
+
 	for _, c := range result.Changed {
 		// one pkg, two locations: two entries
 		ref := c.ID
@@ -57,6 +66,14 @@ func GenerateJSONPatch(result analysis.DiffResult) []JSONPatchOp {
 			})
 		}
 
+		if op := supplierOp(c.Before.Supplier, c.After.Supplier); op != "" {
+			patch := JSONPatchOp{Op: op, Path: fmt.Sprintf("/components/%s/supplier", ref)}
+			if op != "remove" {
+				patch.Value = c.After.Supplier
+			}
+			ops = append(ops, patch)
+		}
+
 		if !maps.Equal(c.Before.Hashes, c.After.Hashes) {
 			ops = append(ops, JSONPatchOp{
 				Op:    "replace",
@@ -75,14 +92,6 @@ func GenerateJSONPatch(result analysis.DiffResult) []JSONPatchOp {
 		}
 	}
 
-	for _, m := range result.Moved {
-		ops = append(ops, JSONPatchOp{
-			Op:   "move",
-			From: fmt.Sprintf("/components/%s@%s", m.ID, m.From),
-			Path: fmt.Sprintf("/components/%s@%s", m.ID, m.To),
-		})
-	}
-
 	for _, f := range result.FileChanges {
 		ops = append(ops, JSONPatchOp{
 			Op:    "replace",
@@ -92,4 +101,18 @@ func GenerateJSONPatch(result analysis.DiffResult) []JSONPatchOp {
 	}
 
 	return ops
+}
+
+// supplierOp: RFC 6902 op, "" if unchanged
+func supplierOp(before, after string) string {
+	switch {
+	case before == after:
+		return ""
+	case before == "":
+		return "add"
+	case after == "":
+		return "remove"
+	default:
+		return "replace"
+	}
 }

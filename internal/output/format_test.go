@@ -562,3 +562,85 @@ func TestGenerateMarkdown_EscapesSBOMFields(t *testing.T) {
 		}
 	}
 }
+
+func TestGenerateJSONPatch_SupplierChange(t *testing.T) {
+	cases := []struct {
+		before, after, op string
+	}{
+		{"Acme", "Mallory", "replace"},
+		{"", "Mallory", "add"},
+		{"Acme", "", "remove"},
+	}
+	for _, tc := range cases {
+		result := analysis.DiffResult{Changed: []analysis.ChangedComponent{{
+			ID:     "pkg:npm/a@1",
+			Before: sbom.Component{Version: "1", Supplier: tc.before},
+			After:  sbom.Component{Version: "1", Supplier: tc.after},
+		}}}
+		ops := GenerateJSONPatch(result)
+		if len(ops) != 1 || ops[0].Op != tc.op || ops[0].Path != "/components/pkg:npm/a@1/supplier" {
+			t.Fatalf("%q -> %q: ops = %+v", tc.before, tc.after, ops)
+		}
+		if tc.op == "remove" && ops[0].Value != nil || tc.op != "remove" && ops[0].Value != tc.after {
+			t.Errorf("%q -> %q: value = %v", tc.before, tc.after, ops[0].Value)
+		}
+	}
+}
+
+// move op before ops on new path
+func TestGenerateJSONPatch_MoveBeforeUpdate(t *testing.T) {
+	result := analysis.DiffResult{
+		Moved: []analysis.MovedComponent{{ID: "pkg:npm/a@1", From: "/old", To: "/new"}},
+		Changed: []analysis.ChangedComponent{{
+			ID: "pkg:npm/a@1", Location: "/new",
+			Before: sbom.Component{Version: "1", Supplier: "Acme"},
+			After:  sbom.Component{Version: "1", Supplier: "Mallory"},
+		}},
+	}
+	ops := GenerateJSONPatch(result)
+	if len(ops) != 2 || ops[0].Op != "move" || ops[1].Path != "/components/pkg:npm/a@1@/new/supplier" {
+		t.Fatalf("ops = %+v", ops)
+	}
+}
+
+func TestReportsShowMetadataDetailAndTruncation(t *testing.T) {
+	result := analysis.DiffResult{
+		Changed: []analysis.ChangedComponent{{
+			ID: "a", Name: "a",
+			Before:  sbom.Component{Version: "1", Supplier: "Acme"},
+			After:   sbom.Component{Version: "1", Supplier: "<b>Mallory</b>"},
+			Changes: []string{`supplier: "Acme" -> "<b>Mallory</b>"`},
+			Drift:   &analysis.DriftInfo{Type: analysis.DriftTypeMetadata},
+		}},
+		Dependencies: &analysis.DependencyDiff{Truncated: true},
+	}
+	md := GenerateMarkdown(result, nil)
+	if !strings.Contains(md, "Metadata: supplier") || strings.Contains(md, "<b>") {
+		t.Errorf("markdown lacks escaped supplier detail:\n%s", md)
+	}
+	if !strings.Contains(md, truncatedNotice) {
+		t.Error("markdown lacks truncation notice")
+	}
+	page := GenerateHTMLWithCompliance(result, nil, analysis.DiffOverview{}, analysis.KeyFindings{}, nil)
+	if !strings.Contains(page, "supplier: &#34;Acme&#34; -&gt; &#34;&lt;b&gt;Mallory&lt;/b&gt;&#34;") {
+		t.Errorf("html lacks escaped supplier detail")
+	}
+	if !strings.Contains(page, truncatedNotice) {
+		t.Error("html lacks truncation notice")
+	}
+}
+
+func TestGenerateJUnit_TruncatedDepthIsNotAPass(t *testing.T) {
+	junit := GenerateJUnit(analysis.DiffResult{Dependencies: &analysis.DependencyDiff{Truncated: true}}, nil)
+	for _, suite := range junit.TestSuite {
+		for _, tc := range suite.TestCases {
+			if tc.Name == "No Deep Transitive Dependencies" {
+				if tc.Failure == nil || tc.Failure.Type != "Inconclusive" {
+					t.Errorf("truncated analysis passed the depth check: %+v", tc)
+				}
+				return
+			}
+		}
+	}
+	t.Fatal("depth test case missing")
+}

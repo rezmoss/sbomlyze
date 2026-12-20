@@ -2,7 +2,8 @@ package sbom
 
 import (
 	"fmt"
-	"sort"
+	"maps"
+	"slices"
 )
 
 // CompareComponents: field changes; shared digest kinds only
@@ -14,16 +15,16 @@ func CompareComponents(before, after Component) []string {
 	if !SameLicenses(before.Licenses, after.Licenses) {
 		changes = append(changes, fmt.Sprintf("licenses: %v -> %v", before.Licenses, after.Licenses))
 	}
-	beforeDigests, afterDigests := before.DigestSet(), after.DigestSet()
-	kinds := make([]string, 0, len(beforeDigests))
-	for kind := range beforeDigests {
-		kinds = append(kinds, kind)
+	if before.Supplier != after.Supplier {
+		changes = append(changes, fmt.Sprintf("supplier: %q -> %q", before.Supplier, after.Supplier))
 	}
-	sort.Strings(kinds)
-	for _, kind := range kinds {
-		hash := beforeDigests[kind]
-		if newHash, exists := afterDigests[kind]; exists && hash != newHash {
-			changes = append(changes, fmt.Sprintf("hash[%s]: %s -> %s", kind, hash, newHash))
+	// folded kinds; all values compared
+	beforeDigests, afterDigests := before.DigestSet(), after.DigestSet()
+	beforeKinds, afterKinds := DigestKinds(beforeDigests), DigestKinds(afterDigests)
+	for _, kind := range slices.Sorted(maps.Keys(beforeKinds)) {
+		bk, ak := beforeKinds[kind], afterKinds[kind]
+		if ak != nil && !bk.SameValues(ak) {
+			changes = append(changes, fmt.Sprintf("hash[%s]: %s -> %s", bk.Keys[0], bk.Raw(beforeDigests), ak.Raw(afterDigests)))
 		}
 	}
 	return changes

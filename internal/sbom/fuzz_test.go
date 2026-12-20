@@ -1,6 +1,7 @@
 package sbom
 
 import (
+	"errors"
 	"os"
 	"testing"
 )
@@ -36,7 +37,8 @@ func FuzzParseDataWithInfo(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, data []byte) {
 		components, _, err := ParseDataWithInfo(data)
-		if err != nil && components != nil {
+		var skipped *SkippedError
+		if err != nil && components != nil && !errors.As(err, &skipped) {
 			t.Fatalf("returned components alongside error: %v", err)
 		}
 	})

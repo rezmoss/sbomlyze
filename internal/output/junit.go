@@ -94,11 +94,16 @@ func GenerateJUnit(result analysis.DiffResult, violations []policy.Violation) JU
 		ClassName: "sbomlyze.dependencies",
 		Time:      0.001,
 	}
-	if deepDeps > 0 {
+	switch {
+	case deepDeps > 0:
 		tc.Failure = &JUnitFailure{
 			Message: fmt.Sprintf("%d new dependencies at depth 3+", deepDeps),
 			Type:    "DeepDependency",
 		}
+		failures++
+	case result.Dependencies != nil && result.Dependencies.Truncated:
+		// fail closed: depth not verified
+		tc.Failure = &JUnitFailure{Message: truncatedNotice, Type: "Inconclusive"}
 		failures++
 	}
 	testCases = append(testCases, tc)

@@ -1,6 +1,7 @@
 package sbom
 
 import (
+	"bytes"
 	"encoding/json"
 	"encoding/xml"
 	"regexp"
@@ -20,17 +21,12 @@ func ParseCycloneDX(data []byte) ([]Component, error) {
 
 // ParseCycloneDXWithInfo parses CycloneDX JSON with metadata.
 func ParseCycloneDXWithInfo(data []byte) ([]Component, SBOMInfo, error) {
-	var rawDoc struct {
-		Components []json.RawMessage `json:"components"`
-	}
-	_ = json.Unmarshal(data, &rawDoc) // Ignore error, rawDoc.Components may be nil
-
 	var bom cdx.BOM
 	if err := json.Unmarshal(data, &bom); err != nil {
 		return nil, SBOMInfo{}, err
 	}
-
-	return extractCycloneDX(&bom, rawDoc.Components)
+	raws, _ := cdxRawComponents(data) // best effort; raw JSON is display-only
+	return extractCycloneDX(&bom, raws)
 }
 
 // ParseCycloneDXXML parses CycloneDX XML.
@@ -52,7 +48,7 @@ func ParseCycloneDXXMLWithInfo(data []byte) ([]Component, SBOMInfo, error) {
 // extractCycloneDX contains the shared component+metadata extraction logic
 // used by both the JSON and XML parsers. rawComponents provides per-component
 // raw JSON blobs (nil for XML input).
-func extractCycloneDX(bom *cdx.BOM, rawComponents []json.RawMessage) ([]Component, SBOMInfo, error) {
+func extractCycloneDX(bom *cdx.BOM, rawComponents []cdxRaw) ([]Component, SBOMInfo, error) {
 	info := extractCycloneDXInfo(bom)
 	comps := extractCycloneDXComponents(bom, rawComponents)
 	cycloneDXOSInfo(&info, bom)
@@ -176,31 +172,140 @@ type cdxEntry struct {
 	raw json.RawMessage
 }
 
+// raw JSON of one component, minus its nested list
+type cdxRaw struct {
+	raw    json.RawMessage
+	nested []cdxRaw
+}
+
 // depth-first incl nested components, parents first
-func flattenCycloneDX(list *[]cdx.Component, raws []json.RawMessage, out []cdxEntry) []cdxEntry {
+func flattenCycloneDX(list *[]cdx.Component, raws []cdxRaw, out []cdxEntry) []cdxEntry {
 	if list == nil {
 		return out
 	}
 	for i, c := range *list {
-		e := cdxEntry{c: c}
+		var r cdxRaw
 		if i < len(raws) {
-			e.raw = raws[i]
+			r = raws[i]
 		}
-		out = append(out, e)
-		if c.Components != nil && len(*c.Components) > 0 {
-			var nested struct {
-				Components []json.RawMessage `json:"components"`
-			}
-			if e.raw != nil {
-				_ = json.Unmarshal(e.raw, &nested)
-			}
-			out = flattenCycloneDX(c.Components, nested.Components, out)
-		}
+		out = append(out, cdxEntry{c: c, raw: r.raw})
+		out = flattenCycloneDX(c.Components, r.nested, out)
 	}
 	return out
 }
 
-func extractCycloneDXComponents(bom *cdx.BOM, rawComponents []json.RawMessage) []Component {
+// cdxRawComponents walks the doc once, no per-level reparse
+func cdxRawComponents(data []byte) ([]cdxRaw, error) {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	if tok, err := dec.Token(); err != nil || tok != json.Delim('{') {
+		return nil, err
+	}
+	var comps []cdxRaw
+	for dec.More() {
+		key, err := dec.Token()
+		if err != nil {
+			return nil, err
+		}
+		// encoding/json matches keys case-insensitively, last wins
+		if k, _ := key.(string); strings.EqualFold(k, "components") {
+			if comps, err = cdxRawArray(dec, data); err != nil {
+				return nil, err
+			}
+			continue
+		}
+		if err := skipJSONValue(dec); err != nil {
+			return nil, err
+		}
+	}
+	return comps, nil
+}
+
+func cdxRawArray(dec *json.Decoder, data []byte) ([]cdxRaw, error) {
+	tok, err := dec.Token()
+	if err != nil || tok != json.Delim('[') {
+		return nil, err // null or not an array
+	}
+	var out []cdxRaw
+	for dec.More() {
+		r, err := cdxRawObject(dec, data)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	_, err = dec.Token() // ]
+	return out, err
+}
+
+func cdxRawObject(dec *json.Decoder, data []byte) (cdxRaw, error) {
+	tok, err := dec.Token()
+	if err != nil || tok != json.Delim('{') {
+		return cdxRaw{}, err // null element
+	}
+	start := dec.InputOffset() - 1
+	prevEnd := dec.InputOffset()
+	var r cdxRaw
+	var cuts [][2]int64
+	for dec.More() {
+		key, err := dec.Token()
+		if err != nil {
+			return cdxRaw{}, err
+		}
+		if k, _ := key.(string); strings.EqualFold(k, "components") {
+			if r.nested, err = cdxRawArray(dec, data); err != nil {
+				return cdxRaw{}, err
+			}
+			// from prev value end: drops leading comma too
+			cuts = append(cuts, [2]int64{prevEnd, dec.InputOffset()})
+		} else if err := skipJSONValue(dec); err != nil {
+			return cdxRaw{}, err
+		}
+		prevEnd = dec.InputOffset()
+	}
+	if _, err := dec.Token(); err != nil { // }
+		return cdxRaw{}, err
+	}
+	end := dec.InputOffset()
+	if len(cuts) == 0 {
+		r.raw = data[start:end:end] // shares input; cap blocks append overwrite
+		return r, nil
+	}
+	r.raw = withoutRanges(data[start:end], start, cuts)
+	if !json.Valid(r.raw) {
+		r.raw = nil
+	}
+	return r, nil
+}
+
+// withoutRanges: obj minus cuts, drops stray comma
+func withoutRanges(obj []byte, base int64, cuts [][2]int64) []byte {
+	size := int64(len(obj))
+	for _, c := range cuts {
+		size -= c[1] - c[0]
+	}
+	out := make([]byte, 0, size) // exact; never retains the subtree
+	pos := int64(0)
+	for _, c := range cuts {
+		out = append(out, obj[pos:c[0]-base]...)
+		pos = c[1] - base
+	}
+	out = append(out, obj[pos:]...)
+	i := 1
+	for i < len(out) && (out[i] == ' ' || out[i] == '\t' || out[i] == '\n' || out[i] == '\r') {
+		i++
+	}
+	if i < len(out) && out[i] == ',' {
+		out = append(out[:i], out[i+1:]...)
+	}
+	return out
+}
+
+func skipJSONValue(dec *json.Decoder) error {
+	var discard json.RawMessage
+	return dec.Decode(&discard)
+}
+
+func extractCycloneDXComponents(bom *cdx.BOM, rawComponents []cdxRaw) []Component {
 	var comps []Component
 	for _, e := range flattenCycloneDX(bom.Components, rawComponents, nil) {
 		c := e.c

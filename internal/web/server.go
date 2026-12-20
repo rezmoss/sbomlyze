@@ -24,6 +24,7 @@ type ServerState struct {
 	CompIndex     map[string]int // ID → index
 	SearchIndex   []string       // lowercase search strings
 	FileIndex     *FileIndex
+	Warnings      []string // partial-parse warnings shown in the UI
 }
 
 var state = &ServerState{}

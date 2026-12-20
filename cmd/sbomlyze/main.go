@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"os"
 
@@ -133,10 +134,15 @@ func main() {
 		spin.Done("Done")
 
 		if opts.Interactive {
-			if err := tui.Run(comps, stats, sbomInfo); err != nil {
+			var warnings []string
+			for _, w := range parseOpts.Warnings {
+				warnings = append(warnings, w.Message)
+			}
+			if err := tui.Run(comps, stats, sbomInfo, warnings); err != nil {
 				fmt.Fprintf(os.Stderr, "err: interactive mode: %v\n", err)
 				os.Exit(1)
 			}
+			cli.PrintWarnings(parseOpts.Warnings) // stays visible after alt screen
 			return
 		}
 
@@ -197,6 +203,7 @@ func main() {
 			}
 		case "html":
 			fmt.Println(output.GenerateHTMLStatsWithCompliance(stats, sbomInfo, findings, complianceReport))
+			cli.PrintWarningsTo(os.Stderr, parseOpts.Warnings) // html can't carry them
 		default:
 			output.PrintSingleScanContext(sbomInfo)
 			output.PrintKeyFindings(findings)
@@ -326,6 +333,7 @@ func main() {
 			fmt.Fprintf(os.Stderr, "err: encode SARIF: %v\n", err)
 			os.Exit(1)
 		}
+		cli.PrintWarningsTo(os.Stderr, parseOpts.Warnings)
 
 	case "junit":
 		junit := output.GenerateJUnit(result, violations)
@@ -336,12 +344,15 @@ func main() {
 			os.Exit(1)
 		}
 		fmt.Println(xml.Header + string(out))
+		cli.PrintWarningsTo(os.Stderr, parseOpts.Warnings)
 
 	case "markdown", "md":
 		fmt.Println(output.GenerateMarkdownWithOverviewAndCompliance(result, violations, overview, findings, complianceReport))
+		cli.PrintWarningsTo(os.Stderr, parseOpts.Warnings)
 
 	case "html":
 		fmt.Println(output.GenerateHTMLWithCompliance(result, violations, overview, findings, complianceReport))
+		cli.PrintWarningsTo(os.Stderr, parseOpts.Warnings)
 
 	case "patch":
 		patch := output.GenerateJSONPatch(result)
@@ -352,6 +363,7 @@ func main() {
 			os.Exit(1)
 		}
 		fmt.Println(string(out))
+		cli.PrintWarningsTo(os.Stderr, parseOpts.Warnings)
 
 	default: // text
 		output.PrintDiffOverview(overview)
@@ -382,6 +394,10 @@ func parseFileWithOptionsAndInfo(path string, opts *cli.ParseOptions) ([]sbom.Co
 			return nil, sbom.SBOMInfo{}, err
 		}
 		opts.AddWarning(path, err.Error(), "")
+		// partial parse: keep what was read
+		if skipped := (*sbom.SkippedError)(nil); errors.As(err, &skipped) {
+			return comps, info, nil
+		}
 		return []sbom.Component{}, sbom.SBOMInfo{}, nil
 	}
 	return comps, info, nil

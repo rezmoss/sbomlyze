@@ -3,6 +3,7 @@ package analysis
 import (
 	"math/rand"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/rezmoss/sbomlyze/internal/sbom"
@@ -121,7 +122,7 @@ func TestOwnedFileDrift_AddedAndRemovedFiles(t *testing.T) {
 }
 
 func TestFileComparison_OnlySameKind(t *testing.T) {
-	if compareHashes(map[string]string{"SHA-256": "AA"}, map[string]string{"sha256": "aa"}) != "equal" {
+	if compareHashes(map[string]string{"SHA-256": strings.Repeat("A", 64)}, map[string]string{"sha256": strings.Repeat("a", 64)}) != "equal" {
 		t.Error("SHA-256 and sha256 of the same value must be equal")
 	}
 	if compareHashes(map[string]string{"sha1": "aa"}, map[string]string{"sha256": "bb"}) != "" {
@@ -285,5 +286,45 @@ func TestDuplicateFileCopyLost(t *testing.T) {
 	r := DiffSBOMs([]sbom.Component{x, f, f}, []sbom.Component{x, f}, nil, nil)
 	if len(r.FilesRemoved) != 1 || !r.HasChanges() {
 		t.Errorf("one of two copies removed: %+v", r.FilesRemoved)
+	}
+}
+
+// #62: moved same-version pkg keeps owned-file drift
+func TestOwnedFileDrift_MovedPackage(t *testing.T) {
+	b, bi := loadFixture(t, "files/alpine-base.syft.json")
+	a, ai := loadFixture(t, "files/alpine-base.syft.json")
+	a = slices.Clone(a)
+	moved := false
+	for i := range a {
+		if a[i].Name == "busybox" {
+			a[i].Locations = []string{"/moved/lib/apk/db/installed"}
+			a[i].PrimaryLocations = []string{"/moved/lib/apk/db/installed"}
+			moved = true
+		}
+	}
+	if !moved {
+		t.Fatal("fixture has no busybox")
+	}
+	r := DiffSBOMs(b, a, bi.Files, setFileHash(ai.Files, "/bin/busybox", "ff"))
+	if !slices.ContainsFunc(r.Moved, func(m MovedComponent) bool { return m.Name == "busybox" }) {
+		t.Fatalf("busybox not detected as moved: %+v", r.Moved)
+	}
+	if !slices.ContainsFunc(r.OwnedFileDrift, func(d OwnedFileDrift) bool { return d.Name == "busybox" }) {
+		t.Errorf("moved busybox lost its owned-file drift: %+v", r.OwnedFileDrift)
+	}
+}
+
+// conflicting aliases must not make file comparison random
+func TestFileComparison_ConflictingAliases(t *testing.T) {
+	a, b := strings.Repeat("a", 64), strings.Repeat("b", 64)
+	both := map[string]string{"SHA-256": a, "SHA256": b}
+	one := map[string]string{"SHA256": a}
+	for range 50 {
+		if got := compareHashes(both, one); got != FileModified {
+			t.Fatalf("both -> one = %q, want modified", got)
+		}
+		if got := compareHashes(one, both); got != FileModified {
+			t.Fatalf("one -> both = %q, want modified", got)
+		}
 	}
 }

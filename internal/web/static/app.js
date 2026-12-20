@@ -525,6 +525,14 @@ function renderStats(data) {
 
     let html = '';
 
+    // partial parse: some entries were skipped
+    if (data.warnings && data.warnings.length > 0) {
+        html += '<div class="info-banner parse-warning">';
+        html += '<p><strong>Incomplete inventory:</strong></p>';
+        html += data.warnings.map(w => `<p>${escapeHtml(w)}</p>`).join('');
+        html += '</div>';
+    }
+
     // SBOM Info
     if (info && (info.os_name || info.source_name)) {
         html += '<div class="info-banner">';

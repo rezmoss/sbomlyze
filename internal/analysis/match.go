@@ -63,10 +63,11 @@ func primaryLocation(c sbom.Component) (key, display string) {
 
 func digestFingerprint(d map[string]string) string {
 	var b strings.Builder
-	for _, k := range slices.Sorted(maps.Keys(d)) {
-		b.WriteString(k)
+	kinds := sbom.DigestKinds(d)
+	for _, kind := range slices.Sorted(maps.Keys(kinds)) {
+		b.WriteString(kind)
 		b.WriteByte('=')
-		b.WriteString(d[k])
+		b.WriteString(strings.Join(slices.Sorted(maps.Keys(kinds[kind].Values)), ","))
 		b.WriteByte(';')
 	}
 	return b.String()
@@ -126,17 +127,7 @@ func (m *matcher) pair(b, a occurrence) {
 	if loc == "" {
 		loc = b.display
 	}
-	var delta *FileDelta
-	// only when both SBOMs can record file ownership (not CycloneDX)
-	if !b.c.IsEvidence() && m.bi.ownership() && m.ai.ownership() && (len(b.c.OwnedFiles) > 0 || len(a.c.OwnedFiles) > 0) {
-		files, d := ownedFileDelta(b.c, a.c, m.bi, m.ai)
-		delta = &d
-		if b.c.Version == a.c.Version && b.c.Version != "" && len(files) > 0 {
-			m.result.OwnedFileDrift = append(m.result.OwnedFileDrift, OwnedFileDrift{
-				ID: b.c.ID, Name: b.c.Name, Version: b.c.Version, Location: loc, Files: files,
-			})
-		}
-	}
+	delta := m.ownedFiles(b, a, loc)
 	changes := sbom.CompareComponents(b.c, a.c)
 	if len(changes) == 0 {
 		return
@@ -156,11 +147,27 @@ func (m *matcher) pair(b, a occurrence) {
 	})
 }
 
+// ownedFiles: owned-file delta; records same-version drift
+func (m *matcher) ownedFiles(b, a occurrence, loc string) *FileDelta {
+	// both sides must record ownership (not CycloneDX)
+	if b.c.IsEvidence() || !m.bi.ownership() || !m.ai.ownership() || (len(b.c.OwnedFiles) == 0 && len(a.c.OwnedFiles) == 0) {
+		return nil
+	}
+	files, delta := ownedFileDelta(b.c, a.c, m.bi, m.ai)
+	if b.c.Version == a.c.Version && b.c.Version != "" && len(files) > 0 {
+		m.result.OwnedFileDrift = append(m.result.OwnedFileDrift, OwnedFileDrift{
+			ID: b.c.ID, Name: b.c.Name, Version: b.c.Version, Location: loc, Files: files,
+		})
+	}
+	return &delta
+}
+
 func (m *matcher) countCoverage(before, after map[string]string) {
 	m.coverage.SameVersionPairs++
 	shared := 0
+	beforeKinds := sbom.DigestKinds(before)
 	for kind := range after {
-		if _, ok := before[kind]; ok {
+		if beforeKinds[sbom.HashKind(kind)] != nil {
 			shared++
 			m.coverage.ByKind[kind]++
 		}
@@ -241,7 +248,7 @@ func matchPackages(before, after []sbom.Component, bi, ai *fileIndex, result *Di
 	}
 
 	poolBefore, poolAfter = matchUnlocated(poolBefore, poolAfter, m.pair)
-	poolBefore, poolAfter = matchMoved(poolBefore, poolAfter, result)
+	poolBefore, poolAfter = m.matchMoved(poolBefore, poolAfter)
 	poolBefore, poolAfter = matchRelocated(poolBefore, poolAfter, locationSet(before), locationSet(after), m.pair)
 
 	for _, o := range poolBefore {
@@ -354,7 +361,8 @@ func matchUnlocated(bs, as []occurrence, pair func(b, a occurrence)) ([]occurren
 }
 
 // matchMoved: same id+version, 1:1, other location
-func matchMoved(bs, as []occurrence, result *DiffResult) ([]occurrence, []occurrence) {
+func (m *matcher) matchMoved(bs, as []occurrence) ([]occurrence, []occurrence) {
+	result := m.result
 	idVer := func(o occurrence) string { return o.key + "\x00" + o.c.Version }
 	bBy := groupByKey(bs, idVer)
 	aBy := groupByKey(as, idVer)
@@ -374,11 +382,21 @@ func matchMoved(bs, as []occurrence, result *DiffResult) ([]occurrence, []occurr
 		result.Moved = append(result.Moved, MovedComponent{
 			ID: b.c.ID, Name: b.c.Name, Version: b.c.Version, From: b.display, To: a.display,
 		})
-		// moves keep license diffs; never integrity drift
-		if lics := diffLicenses(b.c.Licenses, a.c.Licenses); len(lics) > 0 {
+		// same version moved: owned files still checked
+		m.ownedFiles(b, a, a.display)
+		// moves keep license/supplier diffs; never integrity drift
+		var changes []string
+		lics := diffLicenses(b.c.Licenses, a.c.Licenses)
+		if len(lics) > 0 {
+			changes = append(changes, fmt.Sprintf("licenses: %v -> %v", b.c.Licenses, a.c.Licenses))
+		}
+		if b.c.Supplier != a.c.Supplier {
+			changes = append(changes, fmt.Sprintf("supplier: %q -> %q", b.c.Supplier, a.c.Supplier))
+		}
+		if len(changes) > 0 {
 			result.Changed = append(result.Changed, ChangedComponent{
 				ID: b.c.ID, Name: b.c.Name, Location: a.display, Before: b.c, After: a.c,
-				Changes: []string{fmt.Sprintf("licenses: %v -> %v", b.c.Licenses, a.c.Licenses)},
+				Changes: changes,
 				Drift:   &DriftInfo{Type: DriftTypeMetadata, LicensesDiff: lics},
 			})
 		}

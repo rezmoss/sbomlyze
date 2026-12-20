@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"io"
 	"os"
 )
 
@@ -54,15 +55,21 @@ func PrintUsage() {
 }
 
 func PrintWarnings(warnings []ParseWarning) {
-	if len(warnings) > 0 {
-		fmt.Printf("\n⚠️  Parse Warnings (%d):\n", len(warnings))
-		for _, w := range warnings {
-			if w.Field != "" {
-				fmt.Printf("  [%s] %s (field: %s)\n", w.File, w.Message, w.Field)
-			} else {
-				fmt.Printf("  [%s] %s\n", w.File, w.Message)
-			}
-		}
-		fmt.Println()
+	PrintWarningsTo(os.Stdout, warnings)
+}
+
+// PrintWarningsTo: stderr for formats stdout can't carry
+func PrintWarningsTo(w io.Writer, warnings []ParseWarning) {
+	if len(warnings) == 0 {
+		return
 	}
+	_, _ = fmt.Fprintf(w, "\n⚠️  Parse Warnings (%d):\n", len(warnings))
+	for _, pw := range warnings {
+		if pw.Field != "" {
+			_, _ = fmt.Fprintf(w, "  [%s] %s (field: %s)\n", pw.File, pw.Message, pw.Field)
+		} else {
+			_, _ = fmt.Fprintf(w, "  [%s] %s\n", pw.File, pw.Message)
+		}
+	}
+	_, _ = fmt.Fprintln(w)
 }

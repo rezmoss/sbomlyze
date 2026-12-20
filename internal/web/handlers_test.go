@@ -3,6 +3,7 @@ package web
 import (
 	"bytes"
 	"fmt"
+	"strings"
 	"encoding/json"
 	"mime/multipart"
 	"net/http"
@@ -556,5 +557,40 @@ func TestTreeBuilderBoundsDenseCyclicGraph(t *testing.T) {
 	}
 	if count > 2*n {
 		t.Errorf("tree expanded to %d nodes, budget ignored", count)
+	}
+}
+
+// partial Syft parse must warn the user
+func TestUploadPartialSyftReportsWarning(t *testing.T) {
+	doc := `{"descriptor":{"name":"syft","version":"1.0.0"},"schema":{"version":"16.0.0"},"source":{"type":"image","metadata":{}},
+"artifacts":[{"id":"a","name":"good","version":"1.0","type":"npm"},{"id":"b","name":"hidden","version":"1.0","licenses":"GPL-3.0"}]}`
+	path := filepath.Join(t.TempDir(), "syft.json")
+	if err := os.WriteFile(path, []byte(doc), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	req, err := createMultipartRequest(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rr := httptest.NewRecorder()
+	handleUpload(rr, req)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("upload status %d: %s", rr.Code, rr.Body.String())
+	}
+	var up struct {
+		Components int      `json:"components"`
+		Warnings   []string `json:"warnings"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &up); err != nil {
+		t.Fatal(err)
+	}
+	if up.Components != 1 || len(up.Warnings) != 1 || !strings.Contains(up.Warnings[0], "skipped 1 malformed artifact") {
+		t.Errorf("upload response = %+v", up)
+	}
+
+	rr = httptest.NewRecorder()
+	handleGetStats(rr, httptest.NewRequest(http.MethodGet, "/api/stats", nil))
+	if !strings.Contains(rr.Body.String(), "skipped 1 malformed artifact") {
+		t.Errorf("stats must keep the warning for the UI: %s", rr.Body.String())
 	}
 }
