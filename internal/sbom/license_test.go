@@ -192,3 +192,29 @@ func TestDeprecatedSPDXIDs(t *testing.T) {
 		t.Errorf("LicenseIDs = %v, want gpl-2.0-only", ids)
 	}
 }
+
+func TestPlusAliasesAndDeepTerms(t *testing.T) {
+	for alias, want := range map[string]string{"AGPL-3.0+": "AGPL-3.0-or-later", "GFDL-1.3+": "GFDL-1.3-or-later", "AGPL-1.0+": "AGPL-1.0-or-later"} {
+		if !SameLicenses([]string{alias}, []string{want}) {
+			t.Errorf("%s != %s", alias, want)
+		}
+	}
+	// nested conjunction: linear, flattened
+	expr := strings.Repeat("MIT AND (", 20000) + "ISC" + strings.Repeat(")", 20000)
+	got := LicenseTerms([]string{expr})
+	if len(got) != 2 {
+		t.Errorf("terms = %d, want mit and isc", len(got))
+	}
+}
+
+func TestParseLicenseExprWithChain(t *testing.T) {
+	if _, ok := ParseLicenseExpr("MIT WITH X WITH GPL-2.0-only"); ok {
+		t.Error("unparenthesized WITH chain accepted")
+	}
+	if n, ok := ParseLicenseExpr("(MIT WITH X) WITH Y"); !ok || n.Op != "WITH" {
+		t.Error("parenthesized WITH left operand rejected")
+	}
+	if _, ok := ParseLicenseExpr("MIT WITH (X)"); ok {
+		t.Error("parenthesized exception accepted")
+	}
+}

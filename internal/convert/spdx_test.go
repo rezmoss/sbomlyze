@@ -584,7 +584,7 @@ func TestWriteSPDX_HashAlgorithmNormalization(t *testing.T) {
 		t.Run(tt.input, func(t *testing.T) {
 			var buf bytes.Buffer
 			comps := []sbom.Component{
-				{Name: "test", Version: "1.0", Hashes: map[string]string{tt.input: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}},
+				{Name: "test", Version: "1.0", Hashes: map[string]string{tt.input: hexOfLen(tt.want)}},
 			}
 			if err := WriteSPDX(&buf, comps, sbom.SBOMInfo{}); err != nil {
 				t.Fatalf("WriteSPDX failed: %v", err)
@@ -603,8 +603,8 @@ func TestWriteSPDX_HashAlgorithmNormalization(t *testing.T) {
 			if cs.Algorithm != tt.want {
 				t.Errorf("checksum algorithm = %q, want %q", cs.Algorithm, tt.want)
 			}
-			if cs.Value != "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" {
-				t.Errorf("checksum value = %q, want %q", cs.Value, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+			if cs.Value != hexOfLen(tt.want) {
+				t.Errorf("checksum value = %q, want %q", cs.Value, hexOfLen(tt.want))
 			}
 		})
 	}
@@ -757,5 +757,32 @@ func TestWriteSPDX_NoSupplierWhenEmpty(t *testing.T) {
 	pkg := doc.Packages[0]
 	if pkg.PackageSupplier != nil && pkg.PackageSupplier.Supplier != "" {
 		t.Errorf("PackageSupplier should be nil or empty when no supplier, got %v", pkg.PackageSupplier)
+	}
+}
+
+// hexOfLen: a value of the algorithm's checksum length
+func hexOfLen(alg common.ChecksumAlgorithm) string {
+	return strings.Repeat("a", checksumHexLen[alg])
+}
+
+// checksum length must match alg
+func TestWriteSPDX_ChecksumLength(t *testing.T) {
+	comps := []sbom.Component{{Name: "a", Version: "1", Hashes: map[string]string{
+		"SHA256": "abc123", "SHA1": strings.Repeat("b", 40)}}}
+	info := sbom.SBOMInfo{Files: []sbom.FileEntry{{Path: "/f", Hashes: map[string]string{
+		"SHA1": strings.Repeat("c", 40), "SHA256": "abc123"}}}}
+	var buf bytes.Buffer
+	if err := WriteSPDX(&buf, comps, info); err != nil {
+		t.Fatal(err)
+	}
+	doc, err := spdxjson.Read(bytes.NewReader(buf.Bytes()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cs := doc.Packages[0].PackageChecksums; len(cs) != 1 || cs[0].Algorithm != common.SHA1 {
+		t.Errorf("package checksums = %+v", cs)
+	}
+	if len(doc.Files) != 1 || len(doc.Files[0].Checksums) != 1 || doc.Files[0].Checksums[0].Algorithm != common.SHA1 {
+		t.Errorf("file checksums = %+v", doc.Files)
 	}
 }

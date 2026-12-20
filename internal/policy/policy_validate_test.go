@@ -60,3 +60,10 @@ func TestDenyLicensesMatchesDeprecatedIDs(t *testing.T) {
 		}
 	}
 }
+
+func TestDenyAGPLPlusAlias(t *testing.T) {
+	r := analysis.DiffResult{Added: []sbom.Component{{Name: "x", Version: "1", Licenses: []string{"AGPL-3.0+"}}}}
+	if len(Evaluate(Policy{DenyLicenses: []string{"AGPL-3.0-or-later"}}, r)) == 0 {
+		t.Error("AGPL-3.0+ bypassed deny AGPL-3.0-or-later")
+	}
+}

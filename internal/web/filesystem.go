@@ -199,6 +199,7 @@ func buildFileIndex(rawData []byte, comps []sbom.Component, compIndex map[string
 	files := make([]FileEntry, 0, len(doc.Files))
 
 	for _, f := range doc.Files {
+		f.Location.Path = sbom.NormalizeFilePath(f.Location.Path) // match location keys
 		if f.Location.Path == "" {
 			continue
 		}
@@ -230,6 +231,10 @@ func buildFileIndex(rawData []byte, comps []sbom.Component, compIndex map[string
 	locationRefs := make(map[string][]int)
 	for i, c := range comps {
 		for _, loc := range c.Locations {
+			loc = sbom.NormalizeFilePath(loc) // same key as inventory paths
+			if loc == "" {
+				continue
+			}
 			locationRefs[loc] = append(locationRefs[loc], i)
 			if !pathSeen[loc] {
 				pathSeen[loc] = true
@@ -370,6 +375,10 @@ func buildFileIndexFromLocations(comps []sbom.Component, compIndex map[string]in
 	}
 	for i, c := range comps {
 		for _, loc := range c.Locations {
+			loc = sbom.NormalizeFilePath(loc) // same key as inventory paths
+			if loc == "" {
+				continue
+			}
 			locationRefs[loc] = append(locationRefs[loc], i)
 			if !pathSeen[loc] {
 				pathSeen[loc] = true

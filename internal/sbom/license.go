@@ -45,15 +45,25 @@ var deprecatedSPDX = map[string]string{
 	"lgpl-2.0": "LGPL-2.0-only", "lgpl-2.0+": "LGPL-2.0-or-later",
 	"lgpl-2.1": "LGPL-2.1-only", "lgpl-2.1+": "LGPL-2.1-or-later",
 	"lgpl-3.0": "LGPL-3.0-only", "lgpl-3.0+": "LGPL-3.0-or-later",
-	"agpl-1.0": "AGPL-1.0-only", "agpl-3.0": "AGPL-3.0-only",
-	"gfdl-1.1": "GFDL-1.1-only", "gfdl-1.2": "GFDL-1.2-only", "gfdl-1.3": "GFDL-1.3-only",
-	"gpl-2.0-with-autoconf-exception":  "GPL-2.0-only WITH Autoconf-exception-2.0",
-	"gpl-2.0-with-bison-exception":     "GPL-2.0-only WITH Bison-exception-2.2",
-	"gpl-2.0-with-classpath-exception": "GPL-2.0-only WITH Classpath-exception-2.0",
-	"gpl-2.0-with-font-exception":      "GPL-2.0-only WITH Font-exception-2.0",
-	"gpl-2.0-with-gcc-exception":       "GPL-2.0-only WITH GCC-exception-2.0",
-	"gpl-3.0-with-autoconf-exception":  "GPL-3.0-only WITH Autoconf-exception-3.0",
-	"gpl-3.0-with-gcc-exception":       "GPL-3.0-only WITH GCC-exception-3.1",
+	"agpl-1.0": "AGPL-1.0-only", "agpl-1.0+": "AGPL-1.0-or-later",
+	"agpl-3.0": "AGPL-3.0-only", "agpl-3.0+": "AGPL-3.0-or-later",
+	"gfdl-1.1": "GFDL-1.1-only", "gfdl-1.1+": "GFDL-1.1-or-later",
+	"gfdl-1.2": "GFDL-1.2-only", "gfdl-1.2+": "GFDL-1.2-or-later",
+	"gfdl-1.3": "GFDL-1.3-only", "gfdl-1.3+": "GFDL-1.3-or-later",
+	"gpl-2.0-with-autoconf-exception+":  "GPL-2.0-or-later WITH Autoconf-exception-2.0",
+	"gpl-2.0-with-bison-exception+":     "GPL-2.0-or-later WITH Bison-exception-2.2",
+	"gpl-2.0-with-classpath-exception+": "GPL-2.0-or-later WITH Classpath-exception-2.0",
+	"gpl-2.0-with-font-exception+":      "GPL-2.0-or-later WITH Font-exception-2.0",
+	"gpl-2.0-with-gcc-exception+":       "GPL-2.0-or-later WITH GCC-exception-2.0",
+	"gpl-3.0-with-autoconf-exception+":  "GPL-3.0-or-later WITH Autoconf-exception-3.0",
+	"gpl-3.0-with-gcc-exception+":       "GPL-3.0-or-later WITH GCC-exception-3.1",
+	"gpl-2.0-with-autoconf-exception":   "GPL-2.0-only WITH Autoconf-exception-2.0",
+	"gpl-2.0-with-bison-exception":      "GPL-2.0-only WITH Bison-exception-2.2",
+	"gpl-2.0-with-classpath-exception":  "GPL-2.0-only WITH Classpath-exception-2.0",
+	"gpl-2.0-with-font-exception":       "GPL-2.0-only WITH Font-exception-2.0",
+	"gpl-2.0-with-gcc-exception":        "GPL-2.0-only WITH GCC-exception-2.0",
+	"gpl-3.0-with-autoconf-exception":   "GPL-3.0-only WITH Autoconf-exception-3.0",
+	"gpl-3.0-with-gcc-exception":        "GPL-3.0-only WITH GCC-exception-3.1",
 }
 
 // currentSPDX: replacement if deprecated
@@ -160,47 +170,26 @@ func osgiLicense(s string) string {
 
 // topLevelAnd: split top-level AND, flatten parens
 func topLevelAnd(l string) []string {
-	words := strings.Fields(strings.NewReplacer("(", " ( ", ")", " ) ").Replace(l))
-	if !isExpression(words) {
+	if !isExpression(strings.Fields(strings.NewReplacer("(", " ( ", ")", " ) ").Replace(l))) {
 		return []string{l}
 	}
-	var parts []string
-	depth, start := 0, 0
-	for i, w := range words {
-		switch w {
-		case "(":
-			depth++
-		case ")":
-			depth--
-			if depth < 0 {
-				return []string{l}
-			}
-		case "OR":
-			if depth == 0 {
-				return []string{l}
-			}
-		case "AND":
-			if depth == 0 {
-				parts = append(parts, joinExpr(words[start:i]))
-				start = i + 1
-			}
-		}
-	}
-	if depth != 0 {
+	root, ok := ParseLicenseExpr(l)
+	if !ok {
 		return []string{l}
 	}
-	parts = append(parts, joinExpr(words[start:]))
+	if root.Op != "AND" {
+		return []string{l} // top-level OR/WITH stays whole
+	}
 	var out []string
-	for _, p := range parts {
-		if p == "" {
-			return []string{l} // dangling operator
+	stack := []*LicenseNode{root}
+	for len(stack) > 0 {
+		n := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if n.Op == "AND" {
+			stack = append(stack, n.Kids[1], n.Kids[0])
+			continue
 		}
-		// (A AND B) == A AND B
-		if inner := stripOuterParens(p); inner != p {
-			out = append(out, topLevelAnd(inner)...)
-		} else {
-			out = append(out, p)
-		}
+		out = append(out, n.Text())
 	}
 	return out
 }

@@ -17,12 +17,6 @@
       "versionInfo": "4.17.20",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "checksums": [
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "abc123def456"
-        }
-      ],
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "MIT",
       "copyrightText": "NOASSERTION",

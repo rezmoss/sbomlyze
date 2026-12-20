@@ -664,3 +664,28 @@ func TestFileIndexOwnedAndLocatedFileCountsOnce(t *testing.T) {
 		t.Errorf("layers = %+v, layer files = %v", idx.Layers, idx.LayerToFiles)
 	}
 }
+
+// relative loc + inventory path: one file
+func TestFileIndexNormalizesRelativeLocations(t *testing.T) {
+	comps := []sbom.Component{{ID: "a", Name: "a", Locations: []string{"node_modules/foo/package.json"}}}
+	inv := []sbom.FileEntry{{Path: "/node_modules/foo/package.json", Hashes: map[string]string{"SHA1": "aa"}}}
+	idx := buildFileIndexFromLocations(comps, buildCompIndex(comps), inv)
+	if idx.TotalFiles != 1 || len(idx.LocationRefs["/node_modules/foo/package.json"]) != 1 {
+		t.Errorf("files = %d, refs = %v", idx.TotalFiles, idx.LocationRefs)
+	}
+}
+
+// syft: relative file + loc: one file
+func TestSyftFileIndexNormalizesPaths(t *testing.T) {
+	data := []byte(`{"artifacts":[{"id":"p1","name":"foo","version":"1","type":"npm","locations":[{"path":"node_modules/foo/package.json"}]}],
+	  "files":[{"id":"f1","location":{"path":"node_modules/foo/package.json"}}],
+	  "artifactRelationships":[],"source":{"type":"directory","name":"x"},"descriptor":{"name":"syft"}}`)
+	comps, _, err := sbom.ParseDataWithInfo(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	idx := buildFileIndex(data, comps, buildCompIndex(comps))
+	if idx == nil || idx.TotalFiles != 1 || len(idx.LocationRefs["/node_modules/foo/package.json"]) != 1 {
+		t.Fatalf("index = %+v", idx)
+	}
+}

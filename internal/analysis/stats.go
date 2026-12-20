@@ -170,88 +170,38 @@ func lessRestrictive(a, b string) string {
 
 // expressionCategory: precedence WITH, AND, OR
 func expressionCategory(expr string) string {
-	tokens := strings.Fields(strings.NewReplacer("(", " ( ", ")", " ) ").Replace(expr))
-	p := exprParser{tokens: tokens}
-	cat, ok := p.or()
-	if !ok || p.pos != len(tokens) || !strings.ContainsAny(expr, "()") && !hasOperator(tokens) {
+	root, ok := sbom.ParseLicenseExpr(expr)
+	if !ok || root.Op == "" && !strings.ContainsAny(expr, "()") {
 		return CategorizeLicense(strings.TrimSpace(expr))
 	}
-	return cat
-}
-
-func hasOperator(tokens []string) bool {
-	for _, t := range tokens {
-		if t == "AND" || t == "OR" || t == "WITH" {
-			return true
+	// iterative post-order: no recursion on deep nesting
+	cat := map[*sbom.LicenseNode]string{}
+	stack := []*sbom.LicenseNode{root}
+	for len(stack) > 0 {
+		n := stack[len(stack)-1]
+		if n.Op == "" {
+			cat[n] = CategorizeLicense(n.ID())
+			stack = stack[:len(stack)-1]
+			continue
+		}
+		l, r := n.Kids[0], n.Kids[1]
+		_, lok := cat[l]
+		_, rok := cat[r]
+		if !lok || !rok {
+			stack = append(stack, r, l)
+			continue
+		}
+		stack = stack[:len(stack)-1]
+		switch n.Op {
+		case "WITH": // exception keeps license category
+			cat[n] = cat[l]
+		case "AND":
+			cat[n] = moreRestrictive(cat[l], cat[r])
+		default:
+			cat[n] = lessRestrictive(cat[l], cat[r])
 		}
 	}
-	return false
-}
-
-type exprParser struct {
-	tokens []string
-	pos    int
-}
-
-func (p *exprParser) peek() string {
-	if p.pos < len(p.tokens) {
-		return p.tokens[p.pos]
-	}
-	return ""
-}
-
-func (p *exprParser) or() (string, bool) {
-	cat, ok := p.and()
-	for ok && p.peek() == "OR" {
-		p.pos++
-		var next string
-		next, ok = p.and()
-		cat = lessRestrictive(cat, next)
-	}
-	return cat, ok
-}
-
-func (p *exprParser) and() (string, bool) {
-	cat, ok := p.with()
-	for ok && p.peek() == "AND" {
-		p.pos++
-		var next string
-		next, ok = p.with()
-		cat = moreRestrictive(cat, next)
-	}
-	return cat, ok
-}
-
-// with: exception keeps license category
-func (p *exprParser) with() (string, bool) {
-	cat, ok := p.primary()
-	if ok && p.peek() == "WITH" {
-		p.pos++
-		switch p.peek() {
-		case "", "(", ")", "AND", "OR", "WITH":
-			return "", false
-		}
-		p.pos++
-	}
-	return cat, ok
-}
-
-func (p *exprParser) primary() (string, bool) {
-	switch t := p.peek(); t {
-	case "", ")", "AND", "OR", "WITH":
-		return "", false
-	case "(":
-		p.pos++
-		cat, ok := p.or()
-		if !ok || p.peek() != ")" {
-			return "", false
-		}
-		p.pos++
-		return cat, true
-	default:
-		p.pos++
-		return CategorizeLicense(t), true
-	}
+	return cat[root]
 }
 
 var gplFamily = regexp.MustCompile(`^[AL]?GPL(V?[0-9][0-9.]*)?$`)

@@ -127,7 +127,7 @@ func WriteSPDX(w io.Writer, comps []sbom.Component, info sbom.SBOMInfo) error {
 		file := &spdxv23.File{FileName: "./" + strings.TrimPrefix(f.Path, "/"), FileSPDXIdentifier: common.ElementID(fileIDsList[i]),
 			LicenseConcluded: "NOASSERTION", FileCopyrightText: "NOASSERTION"}
 		for _, algo := range sortedHashes(f.Hashes) {
-			if alg, ok := spdxChecksumAlgorithm(algo); ok && hexValue.MatchString(f.Hashes[algo]) {
+			if alg, ok := spdxChecksumAlgorithm(algo); ok && validChecksum(alg, f.Hashes[algo]) {
 				file.Checksums = append(file.Checksums, common.Checksum{Algorithm: alg, Value: strings.ToLower(f.Hashes[algo])})
 			}
 		}
@@ -235,7 +235,7 @@ func componentToSPDXPackage(c sbom.Component, id common.ElementID, refs *license
 	}
 
 	for _, algo := range slices.Sorted(maps.Keys(c.Hashes)) {
-		if alg, ok := spdxChecksumAlgorithm(algo); ok && hexValue.MatchString(c.Hashes[algo]) {
+		if alg, ok := spdxChecksumAlgorithm(algo); ok && validChecksum(alg, c.Hashes[algo]) {
 			pkg.PackageChecksums = append(pkg.PackageChecksums, common.Checksum{Algorithm: alg, Value: strings.ToLower(c.Hashes[algo])})
 		}
 	}
@@ -288,6 +288,20 @@ func componentToSPDXPackage(c sbom.Component, id common.ElementID, refs *license
 		}
 	}
 	return pkg
+}
+
+// checksumHexLen: hex length per SPDX algorithm (0: variable)
+var checksumHexLen = map[common.ChecksumAlgorithm]int{
+	common.SHA1: 40, common.SHA224: 56, common.SHA256: 64, common.SHA384: 96, common.SHA512: 128,
+	common.SHA3_256: 64, common.SHA3_384: 96, common.SHA3_512: 128,
+	common.BLAKE2b_256: 64, common.BLAKE2b_384: 96, common.BLAKE2b_512: 128,
+	"MD2": 32, "MD4": 32, "MD5": 32, "ADLER32": 8,
+}
+
+// validChecksum: hex of the algorithm's length
+func validChecksum(alg common.ChecksumAlgorithm, v string) bool {
+	n, fixed := checksumHexLen[alg]
+	return hexValue.MatchString(v) && (!fixed || n == 0 || len(v) == n)
 }
 
 var (

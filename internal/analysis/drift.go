@@ -475,7 +475,11 @@ func DiffSBOMsWithRoots(before, after []sbom.Component, beforeFiles, afterFiles 
 	}
 	beforeGraph := withRoot(BuildDependencyGraph(before), beforeRoot)
 	afterGraph := withRoot(BuildDependencyGraph(after), afterRoot)
-	depDiff := DiffDependencyGraphs(beforeGraph, afterGraph)
+	var starts []string // described root: only what it reaches
+	if beforeRoot != nil {
+		starts = []string{beforeRoot.ID}
+	}
+	depDiff := DiffDependencyGraphsFrom(beforeGraph, afterGraph, starts)
 	if !depDiff.IsEmpty() {
 		result.Dependencies = &depDiff
 	}
@@ -488,14 +492,14 @@ func withRoot(graph map[string][]string, root *sbom.DescribedRoot) map[string][]
 	if root == nil {
 		return graph
 	}
-	deps := slices.Clone(graph[root.ID])
-	for _, d := range root.Deps {
-		if !slices.Contains(deps, d) {
-			deps = append(deps, d)
-		}
+	set := make(map[string]bool, len(graph[root.ID])+len(root.Deps))
+	for _, d := range graph[root.ID] {
+		set[d] = true
 	}
-	slices.Sort(deps)
-	graph[root.ID] = deps
+	for _, d := range root.Deps {
+		set[d] = true
+	}
+	graph[root.ID] = slices.Sorted(maps.Keys(set))
 	return graph
 }
 
