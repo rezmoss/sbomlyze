@@ -37,10 +37,13 @@ func sortedHashes(h map[string]string) []string {
 }
 
 // idAllocator: doc-wide unique ids
-type idAllocator struct{ used map[string]bool }
+type idAllocator struct {
+	used map[string]bool
+	next map[string]int // next suffix to try per base
+}
 
 func newIDAllocator(reserved ...string) *idAllocator {
-	a := &idAllocator{used: map[string]bool{}}
+	a := &idAllocator{used: map[string]bool{}, next: map[string]int{}}
 	for _, r := range reserved {
 		a.used[r] = true
 	}
@@ -49,8 +52,12 @@ func newIDAllocator(reserved ...string) *idAllocator {
 
 func (a *idAllocator) take(base string) string {
 	id := base
-	for n := 2; a.used[id]; n++ {
-		id = fmt.Sprintf("%s-%d", base, n)
+	if a.used[id] {
+		n := max(a.next[base], 2)
+		for id = fmt.Sprintf("%s-%d", base, n); a.used[id]; id = fmt.Sprintf("%s-%d", base, n) {
+			n++
+		}
+		a.next[base] = n + 1
 	}
 	a.used[id] = true
 	return id

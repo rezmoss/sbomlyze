@@ -54,10 +54,16 @@ func WriteCycloneDX(w io.Writer, comps []sbom.Component, info sbom.SBOMInfo) err
 				dependsOn = append(dependsOn, r)
 			}
 		}
+		dep := cdx.Dependency{Ref: rootRef} // empty: declared leaf root
 		if len(dependsOn) > 0 {
-			deps := append(*bom.Dependencies, cdx.Dependency{Ref: rootRef, Dependencies: &dependsOn})
-			bom.Dependencies = &deps
+			dep.Dependencies = &dependsOn
 		}
+		var deps []cdx.Dependency
+		if bom.Dependencies != nil {
+			deps = *bom.Dependencies
+		}
+		deps = append(deps, dep)
+		bom.Dependencies = &deps
 	}
 
 	enc := cdx.NewBOMEncoder(w, cdx.BOMFileFormatJSON)

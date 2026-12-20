@@ -485,7 +485,7 @@ func DiffSBOMsWithRoots(before, after []sbom.Component, beforeFiles, afterFiles 
 
 // withRoot: add described root edges
 func withRoot(graph map[string][]string, root *sbom.DescribedRoot) map[string][]string {
-	if root == nil || len(root.Deps) == 0 {
+	if root == nil {
 		return graph
 	}
 	deps := slices.Clone(graph[root.ID])

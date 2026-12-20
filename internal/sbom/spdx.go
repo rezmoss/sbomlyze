@@ -69,16 +69,17 @@ func spdxLicenseRefNames(others []*spdx.OtherLicense) map[string]string {
 			continue
 		}
 		name := strings.TrimSpace(o.LicenseName)
+		words := strings.Fields(strings.NewReplacer("(", " ( ", ")", " ) ").Replace(name))
 		switch {
 		case name == "" || name == "NOASSERTION":
 		case isSPDXIDString(name):
 			if ref := "LicenseRef-" + name; ref != o.LicenseIdentifier {
 				out[o.LicenseIdentifier] = ref
 			}
-		case isExpression(strings.Fields(name)):
+		case isExpression(words):
 			// Trivy folds WITH exprs into one ref
 			out[o.LicenseIdentifier] = "(" + name + ")"
-		case !isExpression(strings.Fields(name)):
+		case !isExpression(words):
 			// free text: LicenseRef folding of name
 			if ref := "LicenseRef-" + idStringFold(trimLicenseRef(name)); ref != o.LicenseIdentifier {
 				out[o.LicenseIdentifier] = ref
@@ -339,7 +340,7 @@ func parseSPDXData(data []byte) ([]Component, SBOMInfo, error) {
 			info.SourceName, info.SourceType, info.SourceVersion = c.Name, typ, c.Version
 		}
 		// DEPENDS_ON = direct deps, CONTAINS isn't
-		if info.Root == nil && len(c.Dependencies) > 0 {
+		if info.Root == nil && (len(c.Dependencies) > 0 || c.DepsDeclared) {
 			info.Root = &DescribedRoot{ID: c.ID, Deps: c.Dependencies}
 		}
 		return true

@@ -51,6 +51,16 @@ func groupByKey(comps []sbom.Component) map[string][]sbom.Component {
 	return out
 }
 
+// groupDeps: each occurrence's deps as JSON, sorted
+func groupDeps(group []sbom.Component) []string {
+	out := make([]string, len(group))
+	for i, c := range group {
+		out[i] = string(mustJSON(c.Dependencies))
+	}
+	slices.Sort(out)
+	return out
+}
+
 // groupValue: occurrence, or sorted array
 func groupValue(group []sbom.Component) json.RawMessage {
 	if len(group) == 1 {
@@ -150,6 +160,23 @@ func GenerateJSONPatch(result analysis.DiffResult, before, after []sbom.Componen
 	for _, aks := range leftA {
 		for _, k := range aks {
 			affected[k] = true
+		}
+	}
+	// dep-only changes per occurrence (not in Changed; ID-level graph may hide)
+	for _, k := range slices.Sorted(maps.Keys(bGroups)) {
+		bg, ag := bGroups[k], aGroups[k]
+		if affected[k] || len(ag) == 0 {
+			continue
+		}
+		single := len(bg) == 1 && len(ag) == 1
+		if single && slices.Equal(groupDeps(bg), groupDeps(ag)) ||
+			!single && bytes.Equal(groupValue(bg), groupValue(ag)) { // multi: deps tied to occurrence
+			continue
+		}
+		affected[k] = true
+		if single {
+			fine[k] = true
+			transforms = append(transforms, pair{bg[0], ag[0]})
 		}
 	}
 	// shared key, occurrence count changed: replace whole

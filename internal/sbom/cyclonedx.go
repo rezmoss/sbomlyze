@@ -411,8 +411,6 @@ func extractCycloneDXComponents(bom *cdx.BOM, rawComponents []cdxRaw) []Componen
 					comp.FoundBy = p.Value
 				case p.Name == "sbomlyze:spdxid":
 					comp.SPDXID = p.Value
-				case p.Name == "sbomlyze:location" && p.Value != "" && !hasSyftLocation(c):
-					comp.Locations = append(comp.Locations, p.Value)
 				case p.Name == "sbomlyze:primaryLocation" && p.Value != "" && !hasSyftLocation(c):
 					comp.PrimaryLocations = append(comp.PrimaryLocations, p.Value)
 				}
@@ -587,18 +585,18 @@ func cycloneDXRoot(bom *cdx.BOM, comps []Component) *DescribedRoot {
 		}
 	}
 	for _, d := range *bom.Dependencies {
-		if d.Ref != mc.BOMRef || d.Dependencies == nil {
+		if d.Ref != mc.BOMRef {
 			continue
 		}
 		root := &DescribedRoot{ID: identity.ComputeID(Component{Name: mc.Name, PURL: mc.PackageURL, BOMRef: mc.BOMRef, Namespace: mc.Group}.ToIdentity())}
-		for _, ref := range *d.Dependencies {
-			if id, ok := refToID[ref]; ok {
-				root.Deps = append(root.Deps, id)
+		if d.Dependencies != nil {
+			for _, ref := range *d.Dependencies {
+				if id, ok := refToID[ref]; ok {
+					root.Deps = append(root.Deps, id)
+				}
 			}
 		}
-		if len(root.Deps) > 0 {
-			return root
-		}
+		return root // an explicit empty dependsOn is a known leaf root
 	}
 	return nil
 }

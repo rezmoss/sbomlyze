@@ -279,3 +279,43 @@ func TestDescribedRootDependencies(t *testing.T) {
 		t.Errorf("SPDX root = %+v", info.Root)
 	}
 }
+
+func TestReviewParserFixes(t *testing.T) {
+	// sbomlyze:location read once
+	comps, info, err := ParseCycloneDXWithInfo([]byte(`{"bomFormat":"CycloneDX","specVersion":"1.6","version":1,
+	  "metadata":{"component":{"type":"application","name":"app","bom-ref":"root"}},
+	  "components":[{"type":"library","name":"a","version":"1","bom-ref":"a","properties":[{"name":"sbomlyze:location","value":"/x"}]}],
+	  "dependencies":[{"ref":"root","dependsOn":[]}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(comps[0].Locations, []string{"/x"}) {
+		t.Errorf("locations = %q", comps[0].Locations)
+	}
+	// explicit empty dependsOn: declared leaf root
+	if info.Root == nil || len(info.Root.Deps) != 0 {
+		t.Errorf("CDX root = %+v", info.Root)
+	}
+	// SPDX DEPENDS_ON NONE root; expression name without spaces
+	_, info, err = parseSPDXData([]byte(`{"spdxVersion":"SPDX-2.3","dataLicense":"CC0-1.0","SPDXID":"SPDXRef-DOCUMENT","name":"x",
+	  "documentNamespace":"https://example.com/x","creationInfo":{"created":"2026-12-06T10:00:00Z","creators":["Tool: t-1"]},
+	  "packages":[{"name":"img","SPDXID":"SPDXRef-root","downloadLocation":"NONE","primaryPackagePurpose":"CONTAINER"},
+	    {"name":"a","SPDXID":"SPDXRef-a","versionInfo":"1","downloadLocation":"NONE","licenseConcluded":"LicenseRef-x"}],
+	  "hasExtractedLicensingInfos":[{"licenseId":"LicenseRef-x","name":"(MIT)OR(Apache-2.0)","extractedText":"x"}],
+	  "relationships":[{"spdxElementId":"SPDXRef-DOCUMENT","relatedSpdxElement":"SPDXRef-root","relationshipType":"DESCRIBES"},
+	    {"spdxElementId":"SPDXRef-root","relatedSpdxElement":"NONE","relationshipType":"DEPENDS_ON"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Root == nil || len(info.Root.Deps) != 0 {
+		t.Errorf("SPDX root = %+v", info.Root)
+	}
+	spdxComps, _, _ := parseSPDXData([]byte(`{"spdxVersion":"SPDX-2.3","dataLicense":"CC0-1.0","SPDXID":"SPDXRef-DOCUMENT","name":"x",
+	  "documentNamespace":"https://example.com/x","creationInfo":{"created":"2026-12-06T10:00:00Z","creators":["Tool: t-1"]},
+	  "packages":[{"name":"a","SPDXID":"SPDXRef-a","versionInfo":"1","downloadLocation":"NONE","licenseConcluded":"LicenseRef-x"}],
+	  "hasExtractedLicensingInfos":[{"licenseId":"LicenseRef-x","name":"(MIT)OR(Apache-2.0)","extractedText":"x"}]}`))
+	// read as the expression, equal to the same text in CycloneDX
+	if len(spdxComps) != 1 || !SameLicenses(spdxComps[0].Licenses, []string{"(MIT)OR(Apache-2.0)"}) {
+		t.Errorf("licenses = %q, want (MIT)OR(Apache-2.0)", spdxComps[0].Licenses)
+	}
+}

@@ -82,6 +82,13 @@ func WriteSPDX(w io.Writer, comps []sbom.Component, info sbom.SBOMInfo) error {
 	}
 	// the described component's direct dependencies (dependency depth root)
 	if info.Root != nil {
+		if len(info.Root.Deps) == 0 { // declared leaf root
+			rels = append(rels, &spdxv23.Relationship{
+				RefA:         common.MakeDocElementID("", string(root.PackageSPDXIdentifier)),
+				RefB:         common.DocElementID{SpecialID: "NONE"},
+				Relationship: common.TypeRelationshipDependsOn,
+			})
+		}
 		seen := map[string]bool{}
 		for _, depID := range info.Root.Deps {
 			if depSPDXID, ok := idToSPDXID[depID]; ok && !seen[depSPDXID] {
@@ -110,7 +117,7 @@ func WriteSPDX(w io.Writer, comps []sbom.Component, info sbom.SBOMInfo) error {
 	// SPDX needs SHA1; skip files without
 	var kept []sbom.FileEntry
 	for _, f := range inventory {
-		if slices.ContainsFunc(sortedHashes(f.Hashes), isSHA1) {
+		if slices.ContainsFunc(sortedHashes(f.Hashes), func(a string) bool { return isSHA1(a) && sha1Hex.MatchString(f.Hashes[a]) }) {
 			kept = append(kept, f)
 		}
 	}
@@ -130,7 +137,7 @@ func WriteSPDX(w io.Writer, comps []sbom.Component, info sbom.SBOMInfo) error {
 	sha1ByID := make(map[string]string, len(kept))
 	for i, f := range kept {
 		for _, algo := range sortedHashes(f.Hashes) {
-			if isSHA1(algo) {
+			if isSHA1(algo) && sha1Hex.MatchString(f.Hashes[algo]) {
 				sha1ByID[fileIDsList[i]] = strings.ToLower(f.Hashes[algo])
 			}
 		}
@@ -283,7 +290,10 @@ func componentToSPDXPackage(c sbom.Component, id common.ElementID, refs *license
 	return pkg
 }
 
-var hexValue = regexp.MustCompile(`^[0-9a-fA-F]+$`)
+var (
+	hexValue = regexp.MustCompile(`^[0-9a-fA-F]+$`)
+	sha1Hex  = regexp.MustCompile(`^[0-9a-fA-F]{40}$`)
+)
 
 func spdxIDFor(c sbom.Component, index int) common.ElementID {
 	if c.SPDXID != "" {

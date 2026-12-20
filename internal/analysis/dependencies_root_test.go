@@ -34,3 +34,17 @@ func TestDescribedRootOnOneSideIgnored(t *testing.T) {
 		}
 	}
 }
+
+// a declared leaf root that later gains deps: depth counts from it
+func TestDescribedEmptyRootThenDeps(t *testing.T) {
+	before := &sbom.DescribedRoot{ID: "pkg:npm/app"}
+	after := &sbom.DescribedRoot{ID: "pkg:npm/app", Deps: []string{"pkg:npm/express"}}
+	r := DiffSBOMsWithRoots(nil, chain(), nil, nil, before, after)
+	got := map[string]int{}
+	for _, d := range r.Dependencies.TransitiveNew {
+		got[d.Target] = d.Depth
+	}
+	if got["pkg:npm/underscore"] != 3 || got["pkg:npm/lodash"] != 2 {
+		t.Errorf("depths = %v, want lodash 2, underscore 3", got)
+	}
+}
