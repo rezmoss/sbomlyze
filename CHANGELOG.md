@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.3](https://github.com/rezmoss/sbomlyze/compare/v0.9.2...v0.9.3) (2026-12-20)
+
+
+### Bug Fixes
+
+* harden CLI, compliance, outputs and convert after audit ([#102](https://github.com/rezmoss/sbomlyze/issues/102)) ([769d446](https://github.com/rezmoss/sbomlyze/commit/769d4465830be39e55c77381acfc99f74f35b00e))
+
 ## [0.9.2](https://github.com/rezmoss/sbomlyze/compare/v0.9.1...v0.9.2) (2026-12-20)
 
 
