@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/rezmoss/sbomlyze/internal/analysis"
+	"github.com/rezmoss/sbomlyze/internal/sbom"
 )
 
 // JSONPatchOp is a JSON Patch operation (RFC 6902).
@@ -35,6 +36,15 @@ func GenerateJSONPatch(result analysis.DiffResult) []JSONPatchOp {
 		})
 	}
 
+	// moves first; updates may target new path
+	for _, m := range result.Moved {
+		ops = append(ops, JSONPatchOp{
+			Op:   "move",
+			From: fmt.Sprintf("/components/%s@%s", m.ID, m.From),
+			Path: fmt.Sprintf("/components/%s@%s", m.ID, m.To),
+		})
+	}
+
 	for _, c := range result.Changed {
 		// one pkg, two locations: two entries
 		ref := c.ID
@@ -57,6 +67,14 @@ func GenerateJSONPatch(result analysis.DiffResult) []JSONPatchOp {
 			})
 		}
 
+		if !sbom.SameSupplier(c.Before.Supplier, c.After.Supplier) {
+			ops = append(ops, JSONPatchOp{
+				Op:    "replace",
+				Path:  fmt.Sprintf("/components/%s/supplier", ref),
+				Value: c.After.Supplier,
+			})
+		}
+
 		if !maps.Equal(c.Before.Hashes, c.After.Hashes) {
 			ops = append(ops, JSONPatchOp{
 				Op:    "replace",
@@ -73,14 +91,6 @@ func GenerateJSONPatch(result analysis.DiffResult) []JSONPatchOp {
 				Value: c.After.Digests,
 			})
 		}
-	}
-
-	for _, m := range result.Moved {
-		ops = append(ops, JSONPatchOp{
-			Op:   "move",
-			From: fmt.Sprintf("/components/%s@%s", m.ID, m.From),
-			Path: fmt.Sprintf("/components/%s@%s", m.ID, m.To),
-		})
 	}
 
 	for _, f := range result.FileChanges {

@@ -72,6 +72,7 @@ func handleUpload(w http.ResponseWriter, r *http.Request) {
 
 	var comps []sbom.Component
 	var info sbom.SBOMInfo
+	var warnings []string
 
 	if sbom.IsCycloneDX(data) {
 		comps, info, err = sbom.ParseCycloneDXWithInfo(data)
@@ -79,6 +80,11 @@ func handleUpload(w http.ResponseWriter, r *http.Request) {
 		comps, info, err = sbom.ParseCycloneDXXMLWithInfo(data)
 	} else if sbom.IsSyft(data) {
 		comps, info, err = sbom.ParseSyftWithInfo(data)
+		if skipped := (*sbom.SkippedError)(nil); errors.As(err, &skipped) {
+			// keep parsed comps, warn it's partial
+			warnings = append(warnings, err.Error())
+			err = nil
+		}
 	} else if sbom.IsSPDX(data) {
 		comps, err = sbom.ParseSPDXFromBytes(data)
 	} else {
@@ -120,6 +126,7 @@ func handleUpload(w http.ResponseWriter, r *http.Request) {
 	state.CompIndex = compIndex
 	state.SearchIndex = searchIndex
 	state.FileIndex = fileIdx
+	state.Warnings = warnings
 	state.mu.Unlock()
 
 	resp := map[string]interface{}{
@@ -129,6 +136,9 @@ func handleUpload(w http.ResponseWriter, r *http.Request) {
 	}
 	if fileIdx != nil {
 		resp["filesCount"] = fileIdx.TotalFiles
+	}
+	if len(warnings) > 0 {
+		resp["warnings"] = warnings
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -280,6 +290,9 @@ func handleGetStats(w http.ResponseWriter, r *http.Request) {
 
 	if len(state.Relationships) > 0 {
 		response["relationships"] = state.Relationships
+	}
+	if len(state.Warnings) > 0 {
+		response["warnings"] = state.Warnings
 	}
 
 	if state.Stats.TotalComponents > 0 {

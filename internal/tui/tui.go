@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/rezmoss/sbomlyze/internal/analysis"
 	"github.com/rezmoss/sbomlyze/internal/sbom"
+	"github.com/rezmoss/sbomlyze/internal/textsafe"
 )
 
 type viewMode int
@@ -30,7 +32,8 @@ const (
 )
 
 type ComponentItem struct {
-	component sbom.Component
+	component sbom.Component // sanitized, for display
+	original  sbom.Component // as parsed, for export
 	index     int
 }
 
@@ -78,6 +81,9 @@ type Model struct {
 	mode          viewMode
 	selected      int
 	selectedComp  sbom.Component
+	exportComp    sbom.Component // unsanitized selectedComp
+	originals     []sbom.Component
+	warnings      []string // parse warnings; inventory incomplete
 	width         int
 	height        int
 	searchQuery   string
@@ -146,16 +152,17 @@ var keys = keyMap{
 }
 
 // NewModel creates the TUI model.
-func NewModel(comps []sbom.Component, stats analysis.Stats, info sbom.SBOMInfo) Model {
-	sorted := make([]sbom.Component, len(comps))
-	copy(sorted, comps)
-	sort.Slice(sorted, func(i, j int) bool {
-		return sorted[i].Name < sorted[j].Name
-	})
-
+func NewModel(comps []sbom.Component, stats analysis.Stats, info sbom.SBOMInfo, warnings []string) Model {
+	originals := slices.Clone(comps)
+	sort.SliceStable(originals, func(i, j int) bool { return originals[i].Name < originals[j].Name })
+	// display copy escaped; originals kept for export
+	sorted := textsafe.Copy(originals)
+	stats = textsafe.Copy(stats)
+	info = textsafe.Copy(info)
+	warnings = textsafe.Copy(warnings)
 	items := make([]list.Item, len(sorted))
 	for i, c := range sorted {
-		items[i] = ComponentItem{component: c, index: i}
+		items[i] = ComponentItem{component: c, original: originals[i], index: i}
 	}
 
 	delegate := list.NewDefaultDelegate()
@@ -218,6 +225,8 @@ func NewModel(comps []sbom.Component, stats analysis.Stats, info sbom.SBOMInfo) 
 		mode:          listView,
 		stats:         stats,
 		sbomInfo:      info,
+		originals:     originals,
+		warnings:      warnings,
 	}
 }
 
@@ -260,6 +269,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				if i, ok := m.list.SelectedItem().(ComponentItem); ok {
 					m.selected = i.index
 					m.selectedComp = i.component
+					m.exportComp = i.original
 					m.mode = detailView
 					m.viewport.SetContent(m.renderComponentDetail(i.component))
 					m.viewport.GotoTop()
@@ -324,9 +334,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case key.Matches(msg, keys.Enter):
 				m.mode = exportView
 				m.exportMsg = ""
-				suggestedName := strings.ReplaceAll(m.selectedComp.Name, "/", "_")
-				suggestedName = strings.ReplaceAll(suggestedName, ":", "_")
-				m.textInput.SetValue(suggestedName)
+				m.textInput.SetValue(suggestedExportName(m.selectedComp.Name))
 				m.textInput.Placeholder = "Enter filename..."
 				m.textInput.Focus()
 				return m, textinput.Blink
@@ -412,9 +420,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) applyFilters() {
-	var filtered []sbom.Component
+	var filtered, filteredOrig []sbom.Component
 
-	for _, c := range m.components {
+	for idx, c := range m.components {
 		// Apply search filter
 		if m.searchQuery != "" {
 			query := strings.ToLower(m.searchQuery)
@@ -434,15 +442,33 @@ func (m *Model) applyFilters() {
 		}
 
 		filtered = append(filtered, c)
+		filteredOrig = append(filteredOrig, m.originals[idx])
 	}
 
 	m.filteredComps = filtered
 
 	items := make([]list.Item, len(filtered))
 	for i, c := range filtered {
-		items[i] = ComponentItem{component: c, index: i}
+		items[i] = ComponentItem{component: c, original: filteredOrig[i], index: i}
 	}
 	m.list.SetItems(items)
+}
+
+// plain file name from untrusted name, no dirs
+func suggestedExportName(name string) string {
+	safe := []rune(name)
+	for i, r := range safe {
+		ok := r == '.' || r == '-' || r == '_' ||
+			(r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9')
+		if !ok {
+			safe[i] = '_'
+		}
+	}
+	out := strings.TrimLeft(string(safe), ".")
+	if out == "" {
+		return "component"
+	}
+	return out
 }
 
 func extractPkgType(purl string) string {
@@ -458,15 +484,15 @@ func (m *Model) exportJSON(filename string) error {
 	var jsonBytes []byte
 	var err error
 
-	if len(m.selectedComp.RawJSON) > 0 {
+	if len(m.exportComp.RawJSON) > 0 {
 		var raw interface{}
-		if err = json.Unmarshal(m.selectedComp.RawJSON, &raw); err == nil {
+		if err = json.Unmarshal(m.exportComp.RawJSON, &raw); err == nil {
 			jsonBytes, err = json.MarshalIndent(raw, "", "  ")
 		}
 	}
 
 	if len(jsonBytes) == 0 || err != nil {
-		jsonBytes, err = json.MarshalIndent(m.selectedComp, "", "  ")
+		jsonBytes, err = json.MarshalIndent(m.exportComp, "", "  ")
 		if err != nil {
 			return err
 		}
@@ -476,9 +502,9 @@ func (m *Model) exportJSON(filename string) error {
 }
 
 // Run starts the TUI.
-func Run(comps []sbom.Component, stats analysis.Stats, info sbom.SBOMInfo) error {
+func Run(comps []sbom.Component, stats analysis.Stats, info sbom.SBOMInfo, warnings []string) error {
 	p := tea.NewProgram(
-		NewModel(comps, stats, info),
+		NewModel(comps, stats, info, warnings),
 		tea.WithAltScreen(),
 	)
 

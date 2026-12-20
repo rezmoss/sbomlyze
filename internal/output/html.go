@@ -86,6 +86,9 @@ func GenerateHTML(result analysis.DiffResult, violations []policy.Violation, ove
 	if result.Dependencies != nil && result.Dependencies.DepthSummary != nil {
 		writeHTMLDepthSummary(&sb, result)
 	}
+	if result.Dependencies != nil && result.Dependencies.Truncated {
+		fmt.Fprintf(&sb, "<p class=\"meta\">⚠️ %s</p>\n", html.EscapeString(truncatedNotice))
+	}
 
 	// Policy violations
 	if len(violations) > 0 {
@@ -427,6 +430,9 @@ func writeHTMLChangedSection(sb *strings.Builder, changed []analysis.ChangedComp
 		driftHTML := html.EscapeString(drift)
 		if driftClass != "" {
 			driftHTML = fmt.Sprintf("<span class=\"badge %s\">%s</span>", driftClass, html.EscapeString(drift))
+		}
+		if detail := metadataDetail(c); detail != "" {
+			driftHTML += " " + html.EscapeString(detail)
 		}
 		fmt.Fprintf(sb, "<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>\n",
 			html.EscapeString(c.Name+atLocation(c.Location)), html.EscapeString(c.Before.Version),

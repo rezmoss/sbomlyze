@@ -7,6 +7,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/rezmoss/sbomlyze/internal/sbom"
+	"github.com/rezmoss/sbomlyze/internal/textsafe"
 )
 
 var (
@@ -212,6 +213,9 @@ func (m Model) renderHeader() string {
 
 	// SBOM info
 	var infoItems []string
+	if len(m.warnings) > 0 {
+		infoItems = append(infoItems, errorTagStyle.Render(fmt.Sprintf("⚠ incomplete: %d parse warning(s)", len(m.warnings))))
+	}
 	if m.sbomInfo.OSName != "" {
 		osStr := m.sbomInfo.OSName
 		if m.sbomInfo.OSVersion != "" {
@@ -622,7 +626,7 @@ func (m Model) renderComponentJSON(c sbom.Component) string {
 		}
 	}
 
-	return syntaxHighlightJSON(string(jsonBytes))
+	return syntaxHighlightJSON(textsafe.Lines(string(jsonBytes)))
 }
 
 func syntaxHighlightJSON(jsonStr string) string {

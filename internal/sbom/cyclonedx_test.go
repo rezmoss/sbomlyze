@@ -1,6 +1,9 @@
 package sbom
 
 import (
+	"bytes"
+	"encoding/json"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -541,7 +544,7 @@ func TestParseCycloneDX_NestedComponents(t *testing.T) {
 			t.Errorf("%s: nested child not extracted correctly: %+v", name, child)
 		}
 		if name == "json" {
-			if child.RawJSON == nil || !strings.Contains(string(child.RawJSON), `"grandchild"`) || strings.Contains(string(byName["grandchild"].RawJSON), `"child"`) {
+			if !strings.Contains(string(child.RawJSON), `"child"`) || strings.Contains(string(child.RawJSON), `"grandchild"`) || !strings.Contains(string(byName["grandchild"].RawJSON), `"grandchild"`) {
 				t.Errorf("json: nested RawJSON misaligned: child=%s grandchild=%s", child.RawJSON, byName["grandchild"].RawJSON)
 			}
 		}
@@ -550,6 +553,75 @@ func TestParseCycloneDX_NestedComponents(t *testing.T) {
 	for _, c := range comps {
 		if c.Name == "child" && (len(c.Dependencies) != 1 || !c.DepsDeclared) {
 			t.Errorf("nested component dependencies not resolved: %+v", c.Dependencies)
+		}
+	}
+}
+
+// #56: no per-level subtree copy
+func TestParseCycloneDX_DeepNestingRawJSONIsLinear(t *testing.T) {
+	const depth = 400
+	leaf := strings.Repeat("x", 100_000)
+	var b strings.Builder
+	b.WriteString(`{"bomFormat":"CycloneDX","specVersion":"1.5","version":1,"components":[`)
+	for i := range depth {
+		fmt.Fprintf(&b, `{"type":"library","name":"n%d","version":"1",`, i)
+		if i == depth-1 {
+			fmt.Fprintf(&b, `"description":"%s"}`, leaf)
+		} else {
+			b.WriteString(`"components":[`)
+		}
+	}
+	for range depth - 1 {
+		b.WriteString(`]}`)
+	}
+	b.WriteString(`]}`)
+	data := []byte(b.String())
+	comps, err := ParseCycloneDX(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(comps) != depth {
+		t.Fatalf("got %d components, want %d", len(comps), depth)
+	}
+	total := 0
+	for _, c := range comps {
+		total += cap(c.RawJSON) // retained memory, not just visible length
+		if !json.Valid(c.RawJSON) {
+			t.Fatalf("%s: invalid RawJSON %q", c.Name, c.RawJSON)
+		}
+	}
+	if total > 2*len(data) {
+		t.Errorf("RawJSON retains %d bytes for %d-byte input", total, len(data))
+	}
+}
+
+func TestCdxRawComponents_CutsNestedMember(t *testing.T) {
+	data := []byte(`{"Components":[
+		{"components":[{"name":"a"}], "name":"first"},
+		{"name":"mid", "COMPONENTS":[{"name":"b"}], "version":"2"},
+		{"name":"last", "components":[{"name":"c"}]},
+		null
+	]}`)
+	raws, err := cdxRawComponents(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{`{"name":"first"}`, `{"name":"mid","version":"2"}`, `{"name":"last"}`, ``}
+	if len(raws) != len(want) {
+		t.Fatalf("got %d raws, want %d", len(raws), len(want))
+	}
+	for i, r := range raws {
+		var compact bytes.Buffer
+		if len(r.raw) > 0 {
+			if err := json.Compact(&compact, r.raw); err != nil {
+				t.Fatalf("raw %d invalid: %q", i, r.raw)
+			}
+		}
+		if compact.String() != want[i] {
+			t.Errorf("raw %d = %q, want %q", i, compact.String(), want[i])
+		}
+		if i < 3 && (len(r.nested) != 1 || !strings.Contains(string(r.nested[0].raw), `"name"`)) {
+			t.Errorf("raw %d nested = %+v", i, r.nested)
 		}
 	}
 }

@@ -250,6 +250,10 @@ func writeMarkdownDiffBody(sb *strings.Builder, result analysis.DiffResult, viol
 		fmt.Fprintf(sb, "| 3+ | %d | %s |\n", ds.Depth3Plus, depth3Risk)
 	}
 
+	if result.Dependencies != nil && result.Dependencies.Truncated {
+		fmt.Fprintf(sb, "\n> ⚠️ %s\n", truncatedNotice)
+	}
+
 	if len(violations) > 0 {
 		var errors, warnings []policy.Violation
 		for _, v := range violations {
@@ -357,6 +361,9 @@ func writeMarkdownDiffBody(sb *strings.Builder, result analysis.DiffResult, viol
 				case analysis.DriftTypeMetadata:
 					drift = "📝 Metadata"
 				}
+			}
+			if detail := metadataDetail(c); detail != "" {
+				drift += ": " + md(detail)
 			}
 			fmt.Fprintf(sb, "| %s | %s | %s | %s |\n", md(c.Name)+atLocation(md(c.Location)), md(c.Before.Version), md(c.After.Version), drift)
 		}

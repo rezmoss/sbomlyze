@@ -1092,3 +1092,7 @@ mark {
 .fs-stat-card.warning .stat-value {
     color: var(--warning);
 }
+
+.parse-warning {
+    border-left: 4px solid var(--warning);
+}

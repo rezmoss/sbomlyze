@@ -1,7 +1,10 @@
 package sbom
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/rezmoss/sbomlyze/internal/identity"
@@ -109,6 +112,7 @@ func ParseSyftWithInfo(data []byte) ([]Component, SBOMInfo, error) {
 	syftIDToIdx := make(map[string]int)
 
 	var comps []Component
+	var skipped SkippedError
 	for _, rawArtifact := range doc.Artifacts {
 		var a struct {
 			SyftID       string          `json:"id"`
@@ -134,7 +138,14 @@ func ParseSyftWithInfo(data []byte) ([]Component, SBOMInfo, error) {
 				CPE string `json:"cpe"`
 			} `json:"cpes"`
 		}
+		index := len(comps) + skipped.Count
+		// null unmarshals into an empty struct without error
+		if kind := jsonKind(rawArtifact); kind != "object" {
+			skipped.add(fmt.Errorf("artifact %d is a JSON %s, not an object", index, kind))
+			continue
+		}
 		if err := json.Unmarshal(rawArtifact, &a); err != nil {
+			skipped.add(artifactError(index, err))
 			continue
 		}
 
@@ -215,7 +226,58 @@ func ParseSyftWithInfo(data []byte) ([]Component, SBOMInfo, error) {
 		info.RelationshipCounts = relCounts
 	}
 
+	if skipped.Count > 0 {
+		return comps, info, &skipped
+	}
 	return comps, info, nil
+}
+
+// SkippedError: some entries unparsable; comps still returned
+type SkippedError struct {
+	Count int
+	First error
+}
+
+func (e *SkippedError) Error() string {
+	return fmt.Sprintf("skipped %d malformed artifact(s): %v", e.Count, e.First)
+}
+
+// artifactError: short msg, not Go's struct dump
+func artifactError(index int, err error) error {
+	var typeErr *json.UnmarshalTypeError
+	if errors.As(err, &typeErr) {
+		return fmt.Errorf("artifact %d: field %q is a JSON %s", index, typeErr.Field, typeErr.Value)
+	}
+	return fmt.Errorf("artifact %d: %w", index, err)
+}
+
+// jsonKind: JSON type from first byte
+func jsonKind(raw json.RawMessage) string {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 {
+		return "empty value"
+	}
+	switch trimmed[0] {
+	case '{':
+		return "object"
+	case '[':
+		return "array"
+	case '"':
+		return "string"
+	case 'n':
+		return "null"
+	case 't', 'f':
+		return "bool"
+	default:
+		return "number"
+	}
+}
+
+func (e *SkippedError) add(err error) {
+	if e.Count == 0 {
+		e.First = err
+	}
+	e.Count++
 }
 
 // extractSyftMaintainer: metadata.maintainer (apk/dpkg etc.) -> supplier

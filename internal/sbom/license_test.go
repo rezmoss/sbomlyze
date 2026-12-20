@@ -1,8 +1,11 @@
 package sbom
 
 import (
+	"math/rand/v2"
 	"slices"
+	"strings"
 	"testing"
+	"time"
 )
 
 func TestLicenseTerms(t *testing.T) {
@@ -107,5 +110,59 @@ func TestLicenseIDsIgnoreProse(t *testing.T) {
 	ids := LicenseIDs([]string{"Acme Commercial License"})
 	if _, ok := ids[LicenseKey("Acme")]; ok || len(ids) != 1 {
 		t.Errorf("prose is one name, not ids: %v", ids)
+	}
+}
+
+// pre-#57 impl, reference for linear rewrite
+func stripOuterParensQuadratic(s string) string {
+	for len(s) > 1 && s[0] == '(' && s[len(s)-1] == ')' {
+		depth := 0
+		for i := 0; i < len(s)-1; i++ {
+			switch s[i] {
+			case '(':
+				depth++
+			case ')':
+				depth--
+			}
+			if depth == 0 {
+				return s
+			}
+		}
+		s = strings.TrimSpace(s[1 : len(s)-1])
+	}
+	return s
+}
+
+func TestStripOuterParensMatchesReference(t *testing.T) {
+	fixed := []string{"", "(", ")", "()", "( )", "(MIT)", "((MIT))", " (MIT) ", "(A) OR (B)", "((A) OR (B))",
+		"((A)", "(A))", "(()", "())", "( (A AND B) )", "( (MIT) )", "((A)(B))", ")(", "(()())"}
+	for _, in := range fixed {
+		if got, want := stripOuterParens(in), stripOuterParensQuadratic(in); got != want {
+			t.Errorf("stripOuterParens(%q) = %q, want %q", in, got, want)
+		}
+	}
+	rng := rand.New(rand.NewPCG(1, 2))
+	alphabet := []string{"(", ")", " ", "A", " ", "OR"}
+	for range 50_000 {
+		var b strings.Builder
+		for range rng.IntN(14) {
+			b.WriteString(alphabet[rng.IntN(len(alphabet))])
+		}
+		in := b.String()
+		if got, want := stripOuterParens(in), stripOuterParensQuadratic(in); got != want {
+			t.Fatalf("stripOuterParens(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestStripOuterParensDeepNestingIsLinear(t *testing.T) {
+	const n = 200_000
+	in := strings.Repeat("(", n) + "MIT" + strings.Repeat(")", n)
+	start := time.Now()
+	if got := stripOuterParens(in); got != "MIT" {
+		t.Fatalf("got %q", got[:min(len(got), 20)])
+	}
+	if d := time.Since(start); d > 2*time.Second {
+		t.Errorf("took %v for %d nested parens", d, n)
 	}
 }

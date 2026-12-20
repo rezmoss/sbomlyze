@@ -3,7 +3,6 @@ package analysis
 import (
 	"maps"
 	"slices"
-	"strings"
 
 	"github.com/rezmoss/sbomlyze/internal/sbom"
 )
@@ -68,24 +67,18 @@ type FileCoverage struct {
 	ConfigUnknown     int `json:"config_unknown"` // owned files w/o config flag
 }
 
-// hashKind folds SHA-256/SHA256/sha256 to one key
-func hashKind(alg string) string {
-	return strings.NewReplacer("-", "", "_", "").Replace(strings.ToLower(alg))
-}
-
 // compareHashes: same kind only; "equal", "modified", ""
 func compareHashes(before, after map[string]string) string {
-	b := make(map[string]string, len(before))
-	for k, v := range before {
-		b[hashKind(k)] = strings.ToLower(v)
-	}
+	beforeKinds, afterKinds := sbom.DigestKinds(before), sbom.DigestKinds(after)
 	shared := false
-	for k, v := range after {
-		if bv, ok := b[hashKind(k)]; ok {
-			shared = true
-			if bv != strings.ToLower(v) {
-				return FileModified
-			}
+	for kind, ak := range afterKinds {
+		bk := beforeKinds[kind]
+		if bk == nil {
+			continue
+		}
+		shared = true
+		if !bk.SameValues(ak) {
+			return FileModified
 		}
 	}
 	if shared {

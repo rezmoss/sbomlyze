@@ -147,6 +147,9 @@ type DiffResult struct {
 
 	// SharedPackages: pkgs on both sides (incl. moved)
 	SharedPackages int `json:"-"`
+
+	// supplier gained/lost; policy-only, not a diff
+	SupplierPresence []SupplierPresenceChange `json:"-"`
 }
 
 // HasChanges: any diff that fails a change gate
@@ -154,6 +157,11 @@ func (r DiffResult) HasChanges() bool {
 	return len(r.Added) > 0 || len(r.Removed) > 0 || len(r.Changed) > 0 ||
 		len(r.Moved) > 0 || len(r.FileChanges) > 0 || len(r.FilesAdded) > 0 ||
 		len(r.FilesRemoved) > 0 || len(r.OwnedFileDrift) > 0 || r.SourceChange != nil || r.OSChange != nil
+}
+
+// SupplierPresenceChange: supplier only on one side
+type SupplierPresenceChange struct {
+	Name, Before, After string
 }
 
 // OSChange: base OS release changed (e.g. Debian 12.10 -> 12.12)
@@ -223,7 +231,7 @@ func ClassifyDrift(before, after sbom.Component) DriftInfo {
 		return drift
 	}
 
-	if len(drift.LicensesDiff) > 0 {
+	if len(drift.LicensesDiff) > 0 || !sbom.SameSupplier(before.Supplier, after.Supplier) {
 		drift.Type = DriftTypeMetadata
 		return drift
 	}
@@ -257,23 +265,47 @@ func DiffHashes(before, after map[string]string) HashDiff {
 		Changed: make(map[string]HashChange),
 	}
 
-	for algo, hash := range after {
-		if beforeHash, exists := before[algo]; exists {
-			if beforeHash != hash {
-				diff.Changed[algo] = HashChange{Before: beforeHash, After: hash}
+	// folded kinds; all values compared
+	beforeKinds, afterKinds := sbom.DigestKinds(before), sbom.DigestKinds(after)
+	for kind, ak := range afterKinds {
+		bk := beforeKinds[kind]
+		switch {
+		case bk == nil:
+			for _, key := range ak.Keys {
+				diff.Added[key] = after[key]
 			}
-		} else {
-			diff.Added[algo] = hash
+		case !bk.SameValues(ak):
+			beforeRaw := bk.Raw(before)
+			for _, key := range ak.Keys {
+				if !bk.Has(after[key]) {
+					diff.Changed[key] = HashChange{Before: beforeRaw, After: after[key]}
+				}
+			}
+			if !anyKey(diff.Changed, ak.Keys) {
+				// after subset: a value dropped
+				key := ak.Keys[0]
+				diff.Changed[key] = HashChange{Before: beforeRaw, After: after[key]}
+			}
 		}
 	}
-
-	for algo, hash := range before {
-		if _, exists := after[algo]; !exists {
-			diff.Removed[algo] = hash
+	for kind, bk := range beforeKinds {
+		if afterKinds[kind] == nil {
+			for _, key := range bk.Keys {
+				diff.Removed[key] = before[key]
+			}
 		}
 	}
 
 	return diff
+}
+
+func anyKey(m map[string]HashChange, keys []string) bool {
+	for _, k := range keys {
+		if _, ok := m[k]; ok {
+			return true
+		}
+	}
+	return false
 }
 
 // SummarizeDrift aggregates drift counts

@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/rezmoss/sbomlyze/internal/sbom"
@@ -212,4 +213,73 @@ func TestDriftSummary(t *testing.T) {
 			t.Errorf("expected 1 metadata drift, got %d", summary.MetadataDrift)
 		}
 	})
+}
+
+// #60: SHA-256 vs SHA256 still flags integrity drift
+func TestDiffComponents_CrossFormatIntegrityDrift(t *testing.T) {
+	before := []sbom.Component{{ID: "pkg:npm/a@1", Name: "a", Version: "1", PURL: "pkg:npm/a@1", Hashes: map[string]string{"SHA-256": "aaaa"}}}
+	after := []sbom.Component{{ID: "pkg:npm/a@1", Name: "a", Version: "1", PURL: "pkg:npm/a@1", Hashes: map[string]string{"SHA256": "bbbb"}}}
+	result := DiffComponents(before, after)
+	if len(result.Changed) != 1 || result.Changed[0].Drift == nil || result.Changed[0].Drift.Type != DriftTypeIntegrity {
+		t.Fatalf("expected integrity drift, got %+v", result.Changed)
+	}
+	if hc := result.Changed[0].Drift.HashChanges; hc == nil || len(hc.Changed) != 1 || len(hc.Added)+len(hc.Removed) != 0 {
+		t.Errorf("hash change should be one changed kind, got %+v", hc)
+	}
+}
+
+// #58: supplier-only change reaches result.Changed
+func TestDiffComponents_SupplierOnlyChange(t *testing.T) {
+	before := []sbom.Component{{ID: "pkg:npm/a@1", Name: "a", Version: "1", PURL: "pkg:npm/a@1", Supplier: "Acme"}}
+	after := []sbom.Component{{ID: "pkg:npm/a@1", Name: "a", Version: "1", PURL: "pkg:npm/a@1", Supplier: "Mallory"}}
+	result := DiffComponents(before, after)
+	if len(result.Changed) != 1 || result.Changed[0].Drift.Type != DriftTypeMetadata {
+		t.Fatalf("expected one metadata change, got %+v", result.Changed)
+	}
+}
+
+func TestDiffHashes_ConflictingAliases(t *testing.T) {
+	one := map[string]string{"SHA256": "aaaa"}
+	two := map[string]string{"SHA-256": "aaaa", "SHA256": "bbbb"}
+	for name, d := range map[string]HashDiff{"one->two": DiffHashes(one, two), "two->one": DiffHashes(two, one)} {
+		if len(d.Changed) == 0 {
+			t.Errorf("%s: conflicting alias hid the change: %+v", name, d)
+		}
+	}
+	full := map[string]string{"SHA256": strings.Repeat("a", 64)}
+	if d := DiffHashes(full, map[string]string{"sha-256": strings.Repeat("A", 64)}); !d.IsEmpty() {
+		t.Errorf("same digest, other spelling: %+v", d)
+	}
+}
+
+// moved pkg supplier change reaches result.Changed
+func TestDiffComponents_MovedSupplierChange(t *testing.T) {
+	before := []sbom.Component{{ID: "pkg:npm/a@1", Name: "a", Version: "1", PURL: "pkg:npm/a@1", Supplier: "Acme", Locations: []string{"/app/node_modules/a"}}}
+	after := []sbom.Component{{ID: "pkg:npm/a@1", Name: "a", Version: "1", PURL: "pkg:npm/a@1", Supplier: "Mallory", Locations: []string{"/srv/node_modules/a"}}}
+	result := DiffComponents(before, after)
+	if len(result.Moved) != 1 {
+		t.Fatalf("expected a move, got moved=%+v changed=%+v", result.Moved, result.Changed)
+	}
+	if len(result.Changed) != 1 || result.Changed[0].Drift.Type != DriftTypeMetadata {
+		t.Fatalf("supplier change on moved package lost: %+v", result.Changed)
+	}
+}
+
+// supplier gained/lost: no diff, kept for policy
+func TestDiffComponents_SupplierPresenceOnly(t *testing.T) {
+	mk := func(s string) []sbom.Component {
+		return []sbom.Component{{ID: "pkg:npm/a@1", Name: "a", Version: "1", PURL: "pkg:npm/a@1", Supplier: s}}
+	}
+	for _, tc := range [][2]string{{"Acme", ""}, {"", "Acme"}} {
+		r := DiffComponents(mk(tc[0]), mk(tc[1]))
+		if r.HasChanges() || len(r.Changed) != 0 {
+			t.Errorf("%q -> %q: presence-only counted as change: %+v", tc[0], tc[1], r.Changed)
+		}
+		if len(r.SupplierPresence) != 1 || r.SupplierPresence[0].Before != tc[0] || r.SupplierPresence[0].After != tc[1] {
+			t.Errorf("%q -> %q: presence = %+v", tc[0], tc[1], r.SupplierPresence)
+		}
+	}
+	if r := DiffComponents(mk("Acme"), mk("Acme")); len(r.SupplierPresence) != 0 {
+		t.Errorf("unchanged supplier recorded: %+v", r.SupplierPresence)
+	}
 }

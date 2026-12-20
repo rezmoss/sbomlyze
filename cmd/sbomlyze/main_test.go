@@ -840,3 +840,67 @@ func TestConvertStdoutIsValidJSON(t *testing.T) {
 		t.Fatalf("stdout is not valid JSON: %v", err)
 	}
 }
+
+// #59: malformed Syft artifact must not vanish
+func TestSyftMalformedArtifact(t *testing.T) {
+	doc := `{"descriptor":{"name":"syft","version":"1.0.0"},"schema":{"version":"16.0.0"},"source":{"type":"image","metadata":{}},
+"artifacts":[
+ {"id":"a","name":"good","version":"1.0","type":"npm","purl":"pkg:npm/good@1.0"},
+ {"id":"b","name":"hidden","version":"1.0","type":"npm","licenses":"GPL-3.0"}
+]}`
+	path := filepath.Join(t.TempDir(), "syft.json")
+	if err := os.WriteFile(path, []byte(doc), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	_, stderr, code := runCLI(path, "--strict", "--no-pager")
+	if code == 0 || !strings.Contains(stderr, "skipped 1 malformed artifact") {
+		t.Errorf("strict: want skip failure, got %d %q", code, stderr)
+	}
+
+	stdout, _, code := runCLI(path, "--tolerant", "--no-pager")
+	if code != 0 || !strings.Contains(stdout, "Total Components: 1") || !strings.Contains(stdout, "Parse Warnings") {
+		t.Errorf("tolerant: want 1 comp + warning, got %d:\n%s", code, stdout)
+	}
+}
+
+// structured formats: warnings to stderr
+func TestStructuredFormatsReportParseWarnings(t *testing.T) {
+	doc := `{"descriptor":{"name":"syft","version":"1.0.0"},"schema":{"version":"16.0.0"},"source":{"type":"image","metadata":{}},
+"artifacts":[{"id":"a","name":"good","version":"1.0","type":"npm"},null]}`
+	path := filepath.Join(t.TempDir(), "syft.json")
+	if err := os.WriteFile(path, []byte(doc), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, format := range []string{"markdown", "html", "sarif", "junit", "patch"} {
+		stdout, stderr, _ := runCLI(path, path, "--format", format, "--tolerant", "--no-pager")
+		if !strings.Contains(stderr, "Parse Warnings") {
+			t.Errorf("%s: warnings missing from stderr", format)
+		}
+		if strings.Contains(stdout, "Parse Warnings") {
+			t.Errorf("%s: warnings leaked into report stdout", format)
+		}
+	}
+	_, stderr, _ := runCLI(path, "--format", "html", "--tolerant", "--no-pager")
+	if !strings.Contains(stderr, "Parse Warnings") {
+		t.Error("single-file html: warnings missing from stderr")
+	}
+}
+
+// same image, 3 formats: no diff (showcase)
+func TestCrossFormatSameImageNoDiff(t *testing.T) {
+	file := func(ext string) string {
+		return testdataPath(filepath.Join("showcase", "nginx-1.28.0-dec."+ext+".json"))
+	}
+	for _, pair := range [][2]string{{"syft", "cdx"}, {"syft", "spdx"}, {"cdx", "spdx"}} {
+		stdout, stderr, code := runCLI(file(pair[0]), file(pair[1]), "--no-pager")
+		if code != 0 || !strings.Contains(stdout, "No differences found") {
+			t.Errorf("%s vs %s: exit %d, stderr %q\n%s", pair[0], pair[1], code, stderr, firstLines(stdout, 15))
+		}
+	}
+}
+
+func firstLines(s string, n int) string {
+	lines := strings.SplitN(s, "\n", n+1)
+	return strings.Join(lines[:min(n, len(lines))], "\n")
+}

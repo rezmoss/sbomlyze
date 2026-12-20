@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"reflect"
+	"sort"
 	"strings"
 	"unicode"
 )
@@ -136,4 +138,74 @@ func MarkdownCode(s string) string {
 		return " "
 	}
 	return b.String()
+}
+
+// Copy: deep copy, strings via Terminal, bytes kept
+func Copy[T any](v T) T {
+	out := sanitizeValue(reflect.ValueOf(&v).Elem())
+	return out.Interface().(T)
+}
+
+func sanitizeValue(v reflect.Value) reflect.Value {
+	switch v.Kind() {
+	case reflect.String:
+		return reflect.ValueOf(Terminal(v.String())).Convert(v.Type())
+	case reflect.Struct:
+		out := reflect.New(v.Type()).Elem()
+		out.Set(v)
+		for i := range v.NumField() {
+			if out.Field(i).CanSet() {
+				out.Field(i).Set(sanitizeValue(v.Field(i)))
+			}
+		}
+		return out
+	case reflect.Slice:
+		if v.IsNil() || v.Type().Elem().Kind() == reflect.Uint8 {
+			return v
+		}
+		out := reflect.MakeSlice(v.Type(), v.Len(), v.Len())
+		for i := range v.Len() {
+			out.Index(i).Set(sanitizeValue(v.Index(i)))
+		}
+		return out
+	case reflect.Map:
+		if v.IsNil() {
+			return v
+		}
+		out := reflect.MakeMapWithSize(v.Type(), v.Len())
+		keys := v.MapKeys()
+		if v.Type().Key().Kind() == reflect.String {
+			// sorted+suffixed: colliding keys never overwrite
+			sort.Slice(keys, func(i, j int) bool { return keys[i].String() < keys[j].String() })
+		}
+		for _, k := range keys {
+			sk := sanitizeValue(k)
+			if sk.Kind() == reflect.String {
+				base := sk.String()
+				for n := 2; out.MapIndex(sk).IsValid(); n++ {
+					sk = reflect.ValueOf(fmt.Sprintf("%s (%d)", base, n)).Convert(k.Type())
+				}
+			}
+			out.SetMapIndex(sk, sanitizeValue(v.MapIndex(k)))
+		}
+		return out
+	case reflect.Pointer:
+		if v.IsNil() {
+			return v
+		}
+		out := reflect.New(v.Type().Elem())
+		out.Elem().Set(sanitizeValue(v.Elem()))
+		return out
+	default:
+		return v
+	}
+}
+
+// Lines: Terminal per line, newlines kept
+func Lines(s string) string {
+	lines := strings.Split(s, "\n")
+	for i, l := range lines {
+		lines[i] = Terminal(l)
+	}
+	return strings.Join(lines, "\n")
 }
