@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.2](https://github.com/rezmoss/sbomlyze/compare/v0.9.1...v0.9.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* resolve code scanning alerts ([fcf8468](https://github.com/rezmoss/sbomlyze/commit/fcf8468e683ac998ce83fcc1ddf55e85a84b9615))
+* resolve code scanning alerts ([d5d72ac](https://github.com/rezmoss/sbomlyze/commit/d5d72ace30924735e3bd9ec49c8214f08e81dcce))
+
 ## [0.9.1](https://github.com/rezmoss/sbomlyze/compare/v0.9.0...v0.9.1) (2026-12-20)
 
 
