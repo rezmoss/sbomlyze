@@ -112,3 +112,29 @@ func TestLoopbackHostOnly(t *testing.T) {
 		}
 	}
 }
+
+func TestSecureHandlerBlocksCrossOriginUpload(t *testing.T) {
+	h := secureHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	cases := []struct {
+		name    string
+		headers map[string]string
+		want    int
+	}{
+		{"cross-site fetch", map[string]string{"Sec-Fetch-Site": "cross-site", "Origin": "https://evil.example"}, http.StatusForbidden},
+		{"legacy browser cross origin", map[string]string{"Origin": "https://evil.example"}, http.StatusForbidden},
+		{"same-origin page", map[string]string{"Sec-Fetch-Site": "same-origin", "Origin": "http://localhost:8080"}, http.StatusOK},
+		{"non-browser client", nil, http.StatusOK},
+	}
+	for _, tc := range cases {
+		req := httptest.NewRequest(http.MethodPost, "/api/upload", nil)
+		req.Host = "localhost:8080"
+		for k, v := range tc.headers {
+			req.Header.Set(k, v)
+		}
+		rr := httptest.NewRecorder()
+		h.ServeHTTP(rr, req)
+		if rr.Code != tc.want {
+			t.Errorf("%s: got %d, want %d", tc.name, rr.Code, tc.want)
+		}
+	}
+}

@@ -9,7 +9,11 @@ import (
 	"github.com/rezmoss/sbomlyze/internal/analysis"
 	"github.com/rezmoss/sbomlyze/internal/compliance"
 	"github.com/rezmoss/sbomlyze/internal/policy"
+	"github.com/rezmoss/sbomlyze/internal/textsafe"
 )
+
+// escapes SBOM text; report becomes PR comment
+var md = textsafe.Markdown
 
 // GenerateMarkdownWithOverview creates a Markdown diff report.
 func GenerateMarkdownWithOverview(result analysis.DiffResult, violations []policy.Violation, overview analysis.DiffOverview, findings analysis.KeyFindings) string {
@@ -27,12 +31,12 @@ func GenerateMarkdownWithOverviewAndCompliance(result analysis.DiffResult, viola
 	sb.WriteString("### SBOM Comparison\n\n")
 	sb.WriteString("| | Before | After |\n")
 	sb.WriteString("|---|---|---|\n")
-	fmt.Fprintf(&sb, "| **File** | %s | %s |\n", filepath.Base(b.FileName), filepath.Base(a.FileName))
+	fmt.Fprintf(&sb, "| **File** | %s | %s |\n", md(filepath.Base(b.FileName)), md(filepath.Base(a.FileName)))
 	fmt.Fprintf(&sb, "| **File Size** | %s | %s |\n", formatFileSize(b.FileSize), formatFileSize(a.FileSize))
-	fmt.Fprintf(&sb, "| **Format** | %s | %s |\n", orNone(formatLabel(b.Info)), orNone(formatLabel(a.Info)))
-	fmt.Fprintf(&sb, "| **Generator** | %s | %s |\n", orNone(generatorLabel(b.Info)), orNone(generatorLabel(a.Info)))
-	fmt.Fprintf(&sb, "| **OS** | %s | %s |\n", orNone(analysis.OSLabel(b.Info)), orNone(analysis.OSLabel(a.Info)))
-	fmt.Fprintf(&sb, "| **Source** | %s | %s |\n", orNone(b.Info.SourceName), orNone(a.Info.SourceName))
+	fmt.Fprintf(&sb, "| **Format** | %s | %s |\n", orNone(md(formatLabel(b.Info))), orNone(md(formatLabel(a.Info))))
+	fmt.Fprintf(&sb, "| **Generator** | %s | %s |\n", orNone(md(generatorLabel(b.Info))), orNone(md(generatorLabel(a.Info))))
+	fmt.Fprintf(&sb, "| **OS** | %s | %s |\n", orNone(md(analysis.OSLabel(b.Info))), orNone(md(analysis.OSLabel(a.Info))))
+	fmt.Fprintf(&sb, "| **Source** | %s | %s |\n", orNone(md(b.Info.SourceName)), orNone(md(a.Info.SourceName)))
 	fmt.Fprintf(&sb, "| **Total Components** | %d | %d |\n", b.Stats.TotalComponents, a.Stats.TotalComponents)
 	fmt.Fprintf(&sb, "| **PURL Coverage** | %s | %s |\n",
 		formatPct(b.Stats.WithPURL, b.Stats.TotalComponents),
@@ -55,10 +59,10 @@ func GenerateMarkdownWithOverviewAndCompliance(result analysis.DiffResult, viola
 		sb.WriteString("| | Before | After |\n")
 		sb.WriteString("|---|---|---|\n")
 		if hasSchema {
-			fmt.Fprintf(&sb, "| **Schema** | %s | %s |\n", orNone(b.Info.SchemaVersion), orNone(a.Info.SchemaVersion))
+			fmt.Fprintf(&sb, "| **Schema** | %s | %s |\n", orNone(md(b.Info.SchemaVersion)), orNone(md(a.Info.SchemaVersion)))
 		}
 		if hasScope {
-			fmt.Fprintf(&sb, "| **Scan Scope** | %s | %s |\n", orNone(b.Info.SearchScope), orNone(a.Info.SearchScope))
+			fmt.Fprintf(&sb, "| **Scan Scope** | %s | %s |\n", orNone(md(b.Info.SearchScope)), orNone(md(a.Info.SearchScope)))
 		}
 		sb.WriteString("\n")
 	}
@@ -66,7 +70,7 @@ func GenerateMarkdownWithOverviewAndCompliance(result analysis.DiffResult, viola
 	if len(findings.Findings) > 0 {
 		sb.WriteString("### Key Findings\n\n")
 		for _, f := range findings.Findings {
-			fmt.Fprintf(&sb, "- %s %s\n", f.Icon, f.Message)
+			fmt.Fprintf(&sb, "- %s %s\n", f.Icon, md(f.Message))
 		}
 		sb.WriteString("\n")
 	}
@@ -79,7 +83,7 @@ func GenerateMarkdownWithOverviewAndCompliance(result analysis.DiffResult, viola
 		sb.WriteString("<details>\n")
 		fmt.Fprintf(&sb, "<summary>➕ Added Packages by Type (%d total)</summary>\n\n", len(result.Added))
 		for _, group := range result.AddedByType {
-			fmt.Fprintf(&sb, "**%s** (%d)\n\n", group.Type, group.Total)
+			fmt.Fprintf(&sb, "**%s** (%d)\n\n", md(group.Type), group.Total)
 			sb.WriteString("| Name | Version | Location |\n")
 			sb.WriteString("|------|---------|----------|\n")
 			for _, s := range group.Samples {
@@ -87,7 +91,7 @@ func GenerateMarkdownWithOverviewAndCompliance(result analysis.DiffResult, viola
 				if len(s.Locations) > 0 {
 					loc = s.Locations[0]
 				}
-				fmt.Fprintf(&sb, "| %s | %s | %s |\n", s.Name, s.Version, loc)
+				fmt.Fprintf(&sb, "| %s | %s | %s |\n", md(s.Name), md(s.Version), md(loc))
 			}
 			remaining := group.Total - len(group.Samples)
 			if remaining > 0 {
@@ -101,7 +105,7 @@ func GenerateMarkdownWithOverviewAndCompliance(result analysis.DiffResult, viola
 		sb.WriteString("<details>\n")
 		fmt.Fprintf(&sb, "<summary>➖ Removed Packages by Type (%d total)</summary>\n\n", len(result.Removed))
 		for _, group := range result.RemovedByType {
-			fmt.Fprintf(&sb, "**%s** (%d)\n\n", group.Type, group.Total)
+			fmt.Fprintf(&sb, "**%s** (%d)\n\n", md(group.Type), group.Total)
 			sb.WriteString("| Name | Version | Location |\n")
 			sb.WriteString("|------|---------|----------|\n")
 			for _, s := range group.Samples {
@@ -109,7 +113,7 @@ func GenerateMarkdownWithOverviewAndCompliance(result analysis.DiffResult, viola
 				if len(s.Locations) > 0 {
 					loc = s.Locations[0]
 				}
-				fmt.Fprintf(&sb, "| %s | %s | %s |\n", s.Name, s.Version, loc)
+				fmt.Fprintf(&sb, "| %s | %s | %s |\n", md(s.Name), md(s.Version), md(loc))
 			}
 			remaining := group.Total - len(group.Samples)
 			if remaining > 0 {
@@ -180,7 +184,7 @@ func writeMarkdownCompliance(sb *strings.Builder, report compliance.Report) {
 			sb.WriteString("<details>\n")
 			fmt.Fprintf(sb, "<summary>%s - %d failed checks</summary>\n\n", s.name, len(failed))
 			for _, c := range failed {
-				fmt.Fprintf(sb, "- **%s**: %s (%s)\n", c.Name, c.Details, c.Description)
+				fmt.Fprintf(sb, "- **%s**: %s (%s)\n", md(c.Name), md(c.Details), md(c.Description))
 			}
 			sb.WriteString("\n</details>\n\n")
 		}
@@ -259,14 +263,14 @@ func writeMarkdownDiffBody(sb *strings.Builder, result analysis.DiffResult, viol
 		if len(errors) > 0 {
 			sb.WriteString("\n### ❌ Policy Errors\n\n")
 			for _, v := range errors {
-				fmt.Fprintf(sb, "- **%s**: %s\n", v.Rule, v.Message)
+				fmt.Fprintf(sb, "- **%s**: %s\n", md(v.Rule), md(v.Message))
 			}
 		}
 
 		if len(warnings) > 0 {
 			sb.WriteString("\n### ⚠️ Policy Warnings\n\n")
 			for _, v := range warnings {
-				fmt.Fprintf(sb, "- **%s**: %s\n", v.Rule, v.Message)
+				fmt.Fprintf(sb, "- **%s**: %s\n", md(v.Rule), md(v.Message))
 			}
 		}
 	}
@@ -277,7 +281,7 @@ func writeMarkdownDiffBody(sb *strings.Builder, result analysis.DiffResult, viol
 		sb.WriteString("| Name | Version |\n")
 		sb.WriteString("|------|--------|\n")
 		for _, c := range result.Added {
-			fmt.Fprintf(sb, "| %s | %s |\n", c.Name, c.Version)
+			fmt.Fprintf(sb, "| %s | %s |\n", md(c.Name), md(c.Version))
 		}
 		sb.WriteString("\n</details>\n")
 	}
@@ -288,7 +292,7 @@ func writeMarkdownDiffBody(sb *strings.Builder, result analysis.DiffResult, viol
 		sb.WriteString("| Name | Version |\n")
 		sb.WriteString("|------|--------|\n")
 		for _, c := range result.Removed {
-			fmt.Fprintf(sb, "| %s | %s |\n", c.Name, c.Version)
+			fmt.Fprintf(sb, "| %s | %s |\n", md(c.Name), md(c.Version))
 		}
 		sb.WriteString("\n</details>\n")
 	}
@@ -299,7 +303,7 @@ func writeMarkdownDiffBody(sb *strings.Builder, result analysis.DiffResult, viol
 		sb.WriteString("| Name | Version | From | To |\n")
 		sb.WriteString("|------|---------|------|----|\n")
 		for _, m := range result.Moved {
-			fmt.Fprintf(sb, "| %s | %s | %s | %s |\n", m.Name, m.Version, m.From, m.To)
+			fmt.Fprintf(sb, "| %s | %s | %s | %s |\n", md(m.Name), md(m.Version), md(m.From), md(m.To))
 		}
 		sb.WriteString("\n</details>\n")
 	}
@@ -310,7 +314,7 @@ func writeMarkdownDiffBody(sb *strings.Builder, result analysis.DiffResult, viol
 		sb.WriteString("| Name | Location | Removed | Added |\n")
 		sb.WriteString("|------|----------|---------|-------|\n")
 		for _, v := range result.VersionSetChanges {
-			fmt.Fprintf(sb, "| %s | %s | %s | %s |\n", v.Name, v.Location, strings.Join(v.RemovedVersions, ", "), strings.Join(v.AddedVersions, ", "))
+			fmt.Fprintf(sb, "| %s | %s | %s | %s |\n", md(v.Name), md(v.Location), md(strings.Join(v.RemovedVersions, ", ")), md(strings.Join(v.AddedVersions, ", ")))
 		}
 		sb.WriteString("\n</details>\n")
 	}
@@ -322,7 +326,7 @@ func writeMarkdownDiffBody(sb *strings.Builder, result analysis.DiffResult, viol
 		sb.WriteString("|---------|---------|------|--------|--------|\n")
 		for _, d := range result.OwnedFileDrift {
 			for _, f := range d.Files {
-				fmt.Fprintf(sb, "| %s | %s | `%s` | %s | %s |\n", d.Name, d.Version, f.Path, f.Change, f.Config)
+				fmt.Fprintf(sb, "| %s | %s | `%s` | %s | %s |\n", md(d.Name), md(d.Version), textsafe.MarkdownCode(f.Path), md(string(f.Change)), md(string(f.Config)))
 			}
 		}
 		sb.WriteString("\n</details>\n")
@@ -332,7 +336,7 @@ func writeMarkdownDiffBody(sb *strings.Builder, result analysis.DiffResult, viol
 		sb.WriteString("\n<details>\n")
 		fmt.Fprintf(sb, "<summary>📄 File Changes (%d, not package drift)</summary>\n\n", len(result.FileChanges))
 		for _, f := range result.FileChanges {
-			fmt.Fprintf(sb, "- `%s`\n", f.Path)
+			fmt.Fprintf(sb, "- `%s`\n", textsafe.MarkdownCode(f.Path))
 		}
 		sb.WriteString("\n</details>\n")
 	}
@@ -354,7 +358,7 @@ func writeMarkdownDiffBody(sb *strings.Builder, result analysis.DiffResult, viol
 					drift = "📝 Metadata"
 				}
 			}
-			fmt.Fprintf(sb, "| %s | %s | %s | %s |\n", c.Name+atLocation(c.Location), c.Before.Version, c.After.Version, drift)
+			fmt.Fprintf(sb, "| %s | %s | %s | %s |\n", md(c.Name)+atLocation(md(c.Location)), md(c.Before.Version), md(c.After.Version), drift)
 		}
 		sb.WriteString("\n</details>\n")
 	}

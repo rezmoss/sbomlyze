@@ -490,13 +490,17 @@ function renderDetail(detail) {
             html += `
                 <div class="detail-section">
                     <h3>Files</h3>
-                    <button class="btn-small" onclick="viewComponentFiles('${escapeHtml(detail.id)}', '${escapeHtml(detail.name)}')">View ${detail.fileCount} file${detail.fileCount !== 1 ? 's' : ''}</button>
+                    <button class="btn-small" id="view-component-files" data-comp-id="${escapeHtml(detail.id)}" data-comp-name="${escapeHtml(detail.name)}">View ${detail.fileCount} file${detail.fileCount !== 1 ? 's' : ''}</button>
                 </div>
             `;
         }
     }
 
     detailContainer.innerHTML = html;
+    const filesBtn = document.getElementById('view-component-files');
+    if (filesBtn) {
+        filesBtn.addEventListener('click', () => viewComponentFiles(filesBtn.dataset.compId, filesBtn.dataset.compName));
+    }
 }
 
 function switchToDetailView() {
@@ -1091,7 +1095,7 @@ function renderFsInfo(data) {
                             </div>
                             <div class="fs-comp-meta">
                                 ${comp.type ? `<span class="fs-type">${escapeHtml(comp.type)}</span>` : ''}
-                                <span class="fs-rel-badge fs-rel-${comp.relationship}">${escapeHtml(comp.relationship)}</span>
+                                <span class="fs-rel-badge fs-rel-${escapeHtml(comp.relationship)}">${escapeHtml(comp.relationship)}</span>
                             </div>
                             ${comp.licenses && comp.licenses.length > 0 ? `<div class="fs-comp-licenses">${comp.licenses.map(l => escapeHtml(l)).join(', ')}</div>` : ''}
                         </div>
@@ -1327,11 +1331,15 @@ function resetUI() {
     fsLayerSelector.innerHTML = '';
 }
 
+// HTML-escape incl quotes; never for inline handlers
 function escapeHtml(str) {
-    if (!str) return '';
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
+    if (str === null || str === undefined || str === '') return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 function syntaxHighlightJson(json) {

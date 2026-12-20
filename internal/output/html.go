@@ -373,7 +373,7 @@ func writeHTMLViolations(sb *strings.Builder, violations []policy.Violation) {
 		sb.WriteString("<h2>❌ Policy Errors</h2>\n<table>\n")
 		sb.WriteString("<tr><th>Rule</th><th>Message</th></tr>\n")
 		for _, v := range errors {
-			writeHTMLRow(sb, html.EscapeString(v.Rule), html.EscapeString(v.Message))
+			writeHTMLRow(sb, v.Rule, v.Message)
 		}
 		sb.WriteString("</table>\n")
 	}
@@ -382,7 +382,7 @@ func writeHTMLViolations(sb *strings.Builder, violations []policy.Violation) {
 		sb.WriteString("<h2>⚠️ Policy Warnings</h2>\n<table>\n")
 		sb.WriteString("<tr><th>Rule</th><th>Message</th></tr>\n")
 		for _, v := range warnings {
-			writeHTMLRow(sb, html.EscapeString(v.Rule), html.EscapeString(v.Message))
+			writeHTMLRow(sb, v.Rule, v.Message)
 		}
 		sb.WriteString("</table>\n")
 	}
@@ -435,8 +435,9 @@ func writeHTMLChangedSection(sb *strings.Builder, changed []analysis.ChangedComp
 	sb.WriteString("</table>\n</details>\n")
 }
 
+// escapes both cells
 func writeHTMLRow(sb *strings.Builder, col1, col2 string) {
-	fmt.Fprintf(sb, "<tr><td>%s</td><td>%s</td></tr>\n", col1, col2)
+	fmt.Fprintf(sb, "<tr><td>%s</td><td>%s</td></tr>\n", html.EscapeString(col1), html.EscapeString(col2))
 }
 
 func writeHTMLCard(sb *strings.Builder, num, label string) {

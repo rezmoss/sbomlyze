@@ -20,6 +20,7 @@ const MAX_SUMMARY_CHARS = 900_000;
 const DEFAULT_VERSION = 'v0.9.0'; // x-release-please-version
 const FAIL_ON_VALUES = new Set(['policy', 'integrity-drift', 'any-change', 'never']);
 const BASELINE_VALUES = new Set(['git', 'release', 'workflow-artifact', 'url', 'file']);
+const POLICY_SOURCE_VALUES = new Set(['base', 'workspace']);
 
 function workflowEscape(value) {
   return String(value).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
@@ -82,11 +83,8 @@ async function readEvent(env) {
 }
 
 function baselineRevision(env, event) {
-  const baseSHA = event.pull_request?.base?.sha;
-  if (baseSHA) {
-    if (!/^[0-9a-f]{40,64}$/i.test(baseSHA)) throw new Error('pull request base SHA is invalid');
-    return baseSHA;
-  }
+  const baseSHA = pullRequestBaseSHA(event);
+  if (baseSHA) return baseSHA;
   const before = event.before;
   if (before && !/^0+$/.test(before)) {
     if (!/^[0-9a-f]{40,64}$/i.test(before)) throw new Error('push baseline SHA is invalid');
@@ -125,6 +123,40 @@ async function resolveFileBaseline({ workspace, value, outputPath }) {
   return { firstRun: false, provider: 'file', source: source.relative };
 }
 
+function pullRequestBaseSHA(event) {
+  const baseSHA = event.pull_request?.base?.sha;
+  if (!baseSHA) return null;
+  if (!/^[0-9a-f]{40,64}$/i.test(baseSHA)) throw new Error('pull request base SHA is invalid');
+  return baseSHA;
+}
+
+// PR policy comes from trusted base commit
+async function resolvePolicy({ workspace, value, source, event, env, outputPath, log, run = runProcess }) {
+  if (!value) return null;
+  const baseSHA = source === 'base' ? pullRequestBaseSHA(event) : null;
+  if (!baseSHA) return workspaceFile(workspace, value, 'policy');
+  const relative = relativeRepositoryPath(value, 'policy');
+  const opts = { cwd: workspace, env, maxOutput: 1024 * 1024 };
+  const commit = await run('git', ['cat-file', '-e', `${baseSHA}^{commit}`], opts);
+  if (commit.code !== 0) {
+    throw new Error(`PR base missing; fetch-depth: 0 or policy-source: workspace`);
+  }
+  const object = await run('git', ['cat-file', '-e', `${baseSHA}:${relative}`], opts);
+  if (object.code !== 0) {
+    log.info(`Policy ${relative} missing at base; using PR copy`);
+    return workspaceFile(workspace, value, 'policy');
+  }
+  const shown = await run('git', ['show', `${baseSHA}:${relative}`], { ...opts, maxOutput: MAX_INPUT_BYTES + 1 });
+  if (shown.code !== 0) throw new Error(`read base policy ${relative}: ${shown.stderr.trim()}`);
+  if (Buffer.byteLength(shown.stdout) > MAX_INPUT_BYTES) throw new Error(`policy exceeds the ${MAX_INPUT_BYTES}-byte limit`);
+  await fsp.writeFile(outputPath, shown.stdout, { mode: 0o600 });
+  const head = await workspaceFile(workspace, value, 'policy').catch(() => null);
+  if (!head || (await fsp.readFile(head.absolute, 'utf8')) !== shown.stdout) {
+    log.warning(`Policy ${relative} changed in PR; enforcing base version`);
+  }
+  return { absolute: outputPath, relative: `${baseSHA}:${relative}` };
+}
+
 async function runSBOMlyze(binary, baseline, head, policy, format, env) {
   const args = [baseline, head, '--strict', '--no-pager', '--format', format];
   if (policy) args.push('--policy', policy);
@@ -149,6 +181,8 @@ function countsFromReport(report) {
     added: count(diff.added), removed: count(diff.removed), changed: count(diff.changed), integrity,
     fileChanges: count(diff.file_changes), moved: count(diff.moved),
     ownedFileDrift: count(diff.owned_file_drift), files: count(diff.files_added) + count(diff.files_removed),
+    // CLI counts source/OS change as change
+    sourceChange: diff.source_change ? 1 : 0, osChange: diff.os_change ? 1 : 0,
   };
 }
 
@@ -162,7 +196,7 @@ function verdictFor(failOn, report, counts) {
     case 'integrity-drift': return counts.integrity > 0 ? 'fail' : 'pass';
     case 'any-change': {
       const total = counts.added + counts.removed + counts.changed + (counts.fileChanges || 0) + (counts.moved || 0) +
-        (counts.ownedFileDrift || 0) + (counts.files || 0);
+        (counts.ownedFileDrift || 0) + (counts.files || 0) + (counts.sourceChange || 0) + (counts.osChange || 0);
       return total > 0 ? 'fail' : 'pass';
     }
     case 'never': return 'pass';
@@ -222,6 +256,7 @@ async function runAction(env, dependencies = {}) {
   const baselineURL = input(env, 'baseline-url');
   const baselineFile = input(env, 'baseline-path') || baseValue;
   const policyValue = input(env, 'policy');
+  const policySource = input(env, 'policy-source', 'base');
   const comment = booleanInput(input(env, 'comment', 'false'), 'comment');
   const githubToken = input(env, 'github-token') || env.GITHUB_TOKEN || '';
   const sarif = booleanInput(input(env, 'sarif', 'false'), 'sarif');
@@ -229,13 +264,17 @@ async function runAction(env, dependencies = {}) {
   const version = input(env, 'version', DEFAULT_VERSION);
   if (!BASELINE_VALUES.has(baselineType)) throw new Error('baseline must be git, release, workflow-artifact, url, or file');
   if (!FAIL_ON_VALUES.has(failOn)) throw new Error('fail-on must be policy, integrity-drift, any-change, or never');
+  if (!POLICY_SOURCE_VALUES.has(policySource)) throw new Error('policy-source must be base or workspace');
 
   const head = await workspaceFile(workspace, sbomValue, 'sbom-path');
   const basePath = relativeRepositoryPath(baseValue, 'base-sbom-path');
-  const policy = policyValue ? await workspaceFile(workspace, policyValue, 'policy') : null;
   const event = dependencies.event || await readEvent(env);
   const tempRoot = env.RUNNER_TEMP || os.tmpdir();
   const runDirectory = await fsp.mkdtemp(path.join(tempRoot, 'sbomlyze-action-'));
+  const policy = await resolvePolicy({
+    workspace, value: policyValue, source: policySource, event, env, log,
+    outputPath: path.join(runDirectory, 'policy.json'), run: dependencies.run,
+  });
   const baselinePath = path.join(runDirectory, 'baseline.json');
   let resolver = dependencies.resolveBaseline;
   if (!resolver) {
@@ -325,6 +364,7 @@ module.exports = {
   input,
   relativeRepositoryPath,
   resolveFileBaseline,
+  resolvePolicy,
   resolveGitBaseline,
   runAction,
   runSBOMlyze,

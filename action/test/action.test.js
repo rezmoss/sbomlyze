@@ -21,6 +21,7 @@ const { exactVersion, expectedChecksum, releaseAsset, validateArchiveListing } =
 const {
   crc32,
   extractZipEntry,
+  isPrivateAddress,
   publicBaselineURL,
   resolveReleaseBaseline,
   resolveURLBaseline,
@@ -287,11 +288,84 @@ test('report counts include file changes and moves', () => {
     added: [{}], changed: [], file_changes: [{ path: '/go.mod' }], moved: [{}, {}],
     drift_summary: { integrity_drift: 0 },
   } });
-  assert.deepEqual(counts, { added: 1, removed: 0, changed: 0, integrity: 0, fileChanges: 1, moved: 2, ownedFileDrift: 0, files: 0 });
+  assert.deepEqual(counts, {
+    added: 1, removed: 0, changed: 0, integrity: 0, fileChanges: 1, moved: 2, ownedFileDrift: 0, files: 0, sourceChange: 0, osChange: 0,
+  });
   const owned = countsFromReport({ diff: { owned_file_drift: [{}], files_added: [{}], drift_summary: {} } });
   assert.equal(owned.ownedFileDrift, 1);
   assert.equal(owned.files, 1);
   assert.equal(verdictFor('any-change', { violations: [] }, owned), 'fail');
+});
+
+test('any-change fails on source or base OS change alone', () => {
+  const source = countsFromReport({ diff: { source_change: { from: 'sha256:a', to: 'sha256:b' }, drift_summary: {} } });
+  assert.equal(source.sourceChange, 1);
+  assert.equal(verdictFor('any-change', { violations: [] }, source), 'fail');
+  const osOnly = countsFromReport({ diff: { os_change: { from: 'debian 12.10', to: 'debian 12.12' }, drift_summary: {} } });
+  assert.equal(verdictFor('any-change', { violations: [] }, osOnly), 'fail');
+  assert.equal(verdictFor('any-change', { violations: [] }, countsFromReport({ diff: {} })), 'pass');
+});
+
+function git(cwd, ...args) {
+  return execFileSync('git', args, {
+    cwd, encoding: 'utf8',
+    env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.invalid' },
+  }).trim();
+}
+
+test('pull request policy is read from the base commit, not the workspace', async () => {
+  const root = await actionWorkspace();
+  git(root, 'init', '-q');
+  await fsp.writeFile(path.join(root, 'policy.json'), '{"deny_integrity_drift":true}\n');
+  git(root, 'add', 'policy.json');
+  git(root, 'commit', '-q', '-m', 'base');
+  const baseSHA = git(root, 'rev-parse', 'HEAD');
+  // PR empties policy, ships violating SBOM
+  await fsp.writeFile(path.join(root, 'policy.json'), '{}\n');
+  await copy(root, 'cyclonedx-integrity-drift.json');
+  const warnings = [];
+  const run = (source) => runAction(environment(root, {
+    'INPUT_POLICY': 'policy.json',
+    'INPUT_FAIL-ON': 'policy',
+    ...(source ? { 'INPUT_POLICY-SOURCE': source } : {}),
+  }), {
+    binaryPath: binary,
+    event: { pull_request: { number: 3, base: { sha: baseSHA } } },
+    resolveBaseline: baselineFrom(path.join(fixtures, 'cyclonedx-before.json')),
+    log: { info() {}, warning(message) { warnings.push(message); } },
+  });
+  const enforced = await run();
+  assert.equal(enforced.verdict, 'fail');
+  assert.equal(enforced.report.violations.some((item) => item.rule === 'deny_integrity_drift'), true);
+  assert.match(warnings.join('\n'), /enforcing base version/);
+  const optedOut = await run('workspace');
+  assert.equal(optedOut.verdict, 'pass');
+  await assert.rejects(run('head'), /policy-source must be base or workspace/);
+});
+
+test('pull request policy fails closed when the base commit is missing', async () => {
+  const root = await actionWorkspace();
+  git(root, 'init', '-q');
+  await fsp.writeFile(path.join(root, 'policy.json'), '{}\n');
+  await copy(root, 'cyclonedx-integrity-drift.json');
+  await assert.rejects(runAction(environment(root, { 'INPUT_POLICY': 'policy.json', 'INPUT_FAIL-ON': 'policy' }), {
+    binaryPath: binary,
+    event: { pull_request: { number: 3, base: { sha: 'a'.repeat(40) } } },
+    resolveBaseline: baselineFrom(path.join(fixtures, 'cyclonedx-before.json')),
+    log: { info() {}, warning() {} },
+  }), /fetch-depth: 0/);
+});
+
+test('private address check covers IPv4 embedded in IPv6', () => {
+  const blocked = [
+    '10.0.0.1', '127.0.0.1', '169.254.169.254', '172.16.0.1', '192.168.1.1', '100.64.0.1', '0.0.0.0', '224.0.0.1',
+    '::', '::1', 'fc00::1', 'fd12:3456::1', 'fe80::1', 'fec0::1', 'ff02::1',
+    '::ffff:172.16.0.1', '::ffff:169.254.169.254', '::ffff:127.0.0.1', '::ffff:ac10:1', '::FFFF:A9FE:A9FE',
+    '0:0:0:0:0:ffff:10.0.0.1', '::10.0.0.1', '64:ff9b::a9fe:a9fe', '2002:a9fe:a9fe::1', '2001:db8::1',
+  ];
+  for (const address of blocked) assert.equal(isPrivateAddress(address), true, address);
+  const allowed = ['8.8.8.8', '140.82.112.3', '2606:4700::1111', '::ffff:8.8.8.8', '2a00:1450:4001::200e', '64:ff9b::808:808'];
+  for (const address of allowed) assert.equal(isPrivateAddress(address), false, address);
 });
 
 test('every fail-on mode has explicit verdict semantics', () => {

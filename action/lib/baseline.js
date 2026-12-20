@@ -46,20 +46,56 @@ function safeArchivePath(value, inputName = 'baseline-artifact-path') {
   return normalized.replace(/^\.\//, '');
 }
 
+function isPrivateIPv4(parts) {
+  const [a, b] = parts;
+  return a === 0 || a === 10 || a === 127 || a >= 224 ||
+    (a === 100 && b >= 64 && b <= 127) || // carrier-grade NAT
+    (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) || (a === 192 && b === 0 && parts[2] === 0) ||
+    (a === 198 && (b === 18 || b === 19));
+}
+
+// IPv6 literal -> 8 words, null if unparseable
+function ipv6Words(address) {
+  let text = address.toLowerCase().split('%')[0];
+  const tail = text.match(/(\d+\.\d+\.\d+\.\d+)$/);
+  if (tail) {
+    const v4 = tail[1].split('.').map(Number);
+    if (v4.some((n) => n > 255)) return null;
+    text = `${text.slice(0, -tail[1].length)}${((v4[0] << 8) | v4[1]).toString(16)}:${((v4[2] << 8) | v4[3]).toString(16)}`;
+  }
+  const halves = text.split('::');
+  if (halves.length > 2) return null;
+  const parse = (part) => (part ? part.split(':').map((word) => parseInt(word, 16)) : []);
+  const head = parse(halves[0]);
+  const rest = halves.length === 2 ? parse(halves[1]) : [];
+  const fill = 8 - head.length - rest.length;
+  if (halves.length === 1 ? fill !== 0 : fill < 0) return null;
+  const words = [...head, ...new Array(halves.length === 2 ? fill : 0).fill(0), ...rest];
+  return words.length === 8 && words.every((w) => Number.isInteger(w) && w >= 0 && w <= 0xffff) ? words : null;
+}
+
 function isPrivateAddress(address) {
-  if (net.isIP(address) === 4) {
-    const parts = address.split('.').map(Number);
-    return parts[0] === 10 || parts[0] === 127 || parts[0] === 0 ||
-      (parts[0] === 169 && parts[1] === 254) || (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) ||
-      (parts[0] === 192 && parts[1] === 168) || (parts[0] >= 224);
+  if (net.isIP(address) === 4) return isPrivateIPv4(address.split('.').map(Number));
+  if (net.isIP(address) !== 6) return false;
+  const w = ipv6Words(address);
+  if (!w) return true; // unparseable: refuse
+  const embedded = (hi, lo) => isPrivateIPv4([hi >> 8, hi & 0xff, lo >> 8, lo & 0xff]);
+  const zeroPrefix = (n) => w.slice(0, n).every((x) => x === 0);
+  if (zeroPrefix(5) && (w[5] === 0xffff || w[5] === 0)) {
+    // mapped, compatible, :: and ::1
+    if (w[5] === 0 && w[6] === 0) return true;
+    return embedded(w[6], w[7]);
   }
-  if (net.isIP(address) === 6) {
-    const lower = address.toLowerCase();
-    return lower === '::1' || lower === '::' || lower.startsWith('fc') || lower.startsWith('fd') ||
-      /^fe[89ab]/.test(lower) || lower.startsWith('::ffff:127.') || lower.startsWith('::ffff:10.') ||
-      lower.startsWith('::ffff:192.168.');
+  if (w[0] === 0x64 && w[1] === 0xff9b && w.slice(2, 6).every((x) => x === 0)) {
+    return embedded(w[6], w[7]); // NAT64 64:ff9b::/96
   }
-  return false;
+  if (w[0] === 0x2002) return embedded(w[1], w[2]); // 6to4
+  return (w[0] & 0xfe00) === 0xfc00 || // unique local fc00::/7
+    (w[0] & 0xffc0) === 0xfe80 || (w[0] & 0xffc0) === 0xfec0 || // link/site local
+    (w[0] & 0xff00) === 0xff00 || // multicast
+    (w[0] === 0x2001 && w[1] === 0x0db8) || // documentation
+    (w[0] === 0x0100 && w.slice(1, 4).every((x) => x === 0)); // discard 100::/64
 }
 
 function publicBaselineURL(value) {
@@ -69,7 +105,7 @@ function publicBaselineURL(value) {
   if (url.protocol !== 'https:' || url.username || url.password || (url.port && url.port !== '443')) {
     throw new Error('baseline-url must be HTTPS without credentials or a non-default port');
   }
-  if (!host || net.isIP(host) !== 0 || host.startsWith('::ffff:') || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') ||
+  if (!host || net.isIP(host) !== 0 || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') ||
       host.endsWith('.internal') || isPrivateAddress(host)) {
     throw new Error('baseline-url must use a public host');
   }
@@ -260,7 +296,7 @@ async function resolveURLBaseline({ url, outputPath, download = streamDownload }
 
 module.exports = {
   EMPTY_CYCLONEDX, GITHUB_DOWNLOAD_HOSTS, MAX_ARTIFACT_BYTES, MAX_BASELINE_BYTES,
-  allowedGitHubDownloadHost, crc32, exactName, extractZipEntry, publicBaselineURL, repositoryName,
+  allowedGitHubDownloadHost, crc32, exactName, extractZipEntry, isPrivateAddress, publicBaselineURL, repositoryName,
   resolveReleaseBaseline, resolveURLBaseline, resolveWorkflowArtifactBaseline,
   safeArchivePath, streamDownload,
 };

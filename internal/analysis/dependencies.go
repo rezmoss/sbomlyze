@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"cmp"
 	"maps"
 	"slices"
 	"sort"
@@ -15,6 +16,8 @@ type DependencyDiff struct {
 	TransitiveNew  []TransitiveDep     `json:"transitive_new,omitempty"`
 	TransitiveLost []TransitiveDep     `json:"transitive_lost,omitempty"`
 	DepthSummary   *DepthSummary       `json:"depth_summary,omitempty"`
+	// graph too big; transitive lists may be partial
+	Truncated bool `json:"transitive_truncated,omitempty"`
 }
 
 // TransitiveDep represents a transitive dependency change.
@@ -33,7 +36,7 @@ type DepthSummary struct {
 
 func (d *DependencyDiff) IsEmpty() bool {
 	return len(d.AddedDeps) == 0 && len(d.RemovedDeps) == 0 &&
-		len(d.TransitiveNew) == 0 && len(d.TransitiveLost) == 0
+		len(d.TransitiveNew) == 0 && len(d.TransitiveLost) == 0 && !d.Truncated
 }
 
 // BuildDependencyGraph: ID -> deps; same-ID deps unioned, sorted
@@ -100,10 +103,7 @@ func DiffDependencyGraphs(before, after map[string][]string) DependencyDiff {
 	}
 
 	// Transitive reachability changes
-	beforeReach := computeAllReachable(before)
-	afterReach := computeAllReachable(after)
-
-	diff.TransitiveNew, diff.TransitiveLost = diffReachability(before, after, beforeReach, afterReach)
+	diff.TransitiveNew, diff.TransitiveLost, diff.Truncated = diffReachability(before, after)
 
 	// Depth summary
 	if len(diff.TransitiveNew) > 0 {
@@ -113,154 +113,126 @@ func DiffDependencyGraphs(before, after map[string][]string) DependencyDiff {
 	return diff
 }
 
-func computeAllReachable(graph map[string][]string) map[string]map[string]bool {
-	reachable := make(map[string]map[string]bool)
+// caps total BFS edge walks; avoids quadratic blowup
+const maxReachabilityWork = 20_000_000
 
-	for node := range graph {
-		reachable[node] = bfsReachable(graph, node)
-	}
+// max Via len; longer paths keep head+tail
+const maxViaNodes = 32
 
-	return reachable
+const viaElided = "…"
+
+// BFS dists + parents from one start
+type bfsResult struct {
+	start  string
+	dist   map[string]int
+	parent map[string]string
+	// ancestor at depth viaHead-1, for path compaction
+	anchor map[string]string
 }
 
-// bfsReachable returns all nodes reachable from start via BFS.
-func bfsReachable(graph map[string][]string, start string) map[string]bool {
-	visited := make(map[string]bool)
+const (
+	viaTail = maxViaNodes / 2
+	viaHead = maxViaNodes - viaTail - 1
+)
+
+// BFS charging edges to budget; false if exhausted
+func bfs(graph map[string][]string, start string, budget *int) (bfsResult, bool) {
+	result := bfsResult{start: start, dist: map[string]int{start: 0}, parent: map[string]string{}, anchor: map[string]string{}}
 	queue := []string{start}
-
 	for len(queue) > 0 {
-		current := queue[0]
+		cur := queue[0]
 		queue = queue[1:]
-
-		if visited[current] {
-			continue
-		}
-		visited[current] = true
-
-		for _, dep := range graph[current] {
-			if !visited[dep] {
-				queue = append(queue, dep)
+		for _, dep := range graph[cur] {
+			if *budget <= 0 {
+				return result, false
 			}
+			*budget--
+			if _, ok := result.dist[dep]; ok {
+				continue
+			}
+			depth := result.dist[cur] + 1
+			result.dist[dep] = depth
+			result.parent[dep] = cur
+			switch {
+			case depth == viaHead-1:
+				result.anchor[dep] = dep
+			case depth > viaHead-1:
+				result.anchor[dep] = result.anchor[cur]
+			}
+			queue = append(queue, dep)
 		}
 	}
-
-	delete(visited, start)
-	return visited
+	return result, true
 }
 
-func bfsWithPath(graph map[string][]string, start, target string) ([]string, int) {
-	if start == target {
-		return nil, 0
+// start..target path, compacted to maxViaNodes
+func (r bfsResult) path(target string) []string {
+	n := r.dist[target] + 1
+	if n <= maxViaNodes {
+		return r.walk(target, n)
 	}
-
-	type node struct {
-		id   string
-		path []string
-	}
-
-	visited := make(map[string]bool)
-	queue := []node{{id: start, path: []string{start}}}
-
-	for len(queue) > 0 {
-		current := queue[0]
-		queue = queue[1:]
-
-		if visited[current.id] {
-			continue
-		}
-		visited[current.id] = true
-
-		for _, dep := range graph[current.id] {
-			newPath := append([]string{}, current.path...)
-			newPath = append(newPath, dep)
-
-			if dep == target {
-				return newPath, len(newPath) - 1
-			}
-
-			if !visited[dep] {
-				queue = append(queue, node{id: dep, path: newPath})
-			}
-		}
-	}
-
-	return nil, -1
+	head := r.walk(r.anchor[target], viaHead)
+	head = append(head, viaElided)
+	return append(head, r.walk(target, viaTail)...)
 }
 
-func diffReachability(before, after map[string][]string, beforeReach, afterReach map[string]map[string]bool) ([]TransitiveDep, []TransitiveDep) {
-	var newDeps, lostDeps []TransitiveDep
-	seen := make(map[string]bool)
+// last n tree-path nodes ending at node
+func (r bfsResult) walk(node string, n int) []string {
+	out := make([]string, n)
+	for i := n - 1; i >= 0; i-- {
+		out[i] = node
+		node = r.parent[node]
+	}
+	return out
+}
 
-	// Find root nodes (nodes that are not dependencies of any other node)
-	roots := FindRoots(after)
+// roots, or all nodes if none (cycles)
+func rootsOf(graph map[string][]string) []string {
+	roots := FindRoots(graph)
 	if len(roots) == 0 {
-		// Fallback: use all nodes as potential roots
-		for node := range after {
-			roots = append(roots, node)
-		}
+		roots = slices.Sorted(maps.Keys(graph))
 	}
+	return roots
+}
 
-	// Find new transitive deps - only check from root nodes for correct depth
-	for _, root := range roots {
-		afterSet := afterReach[root]
-		beforeSet := beforeReach[root]
-		if beforeSet == nil {
-			beforeSet = make(map[string]bool)
+// depth>1 deps missing in other; keeps deepest path
+func reachDelta(from, other map[string][]string, budget *int) ([]TransitiveDep, bool) {
+	best := make(map[string]TransitiveDep)
+	complete := true
+	for _, root := range rootsOf(from) {
+		fromBFS, ok := bfs(from, root, budget)
+		complete = complete && ok
+		var otherBFS bfsResult
+		if _, inOther := other[root]; inOther {
+			otherBFS, ok = bfs(other, root, budget)
+			complete = complete && ok
 		}
-
-		for dep := range afterSet {
-			if !beforeSet[dep] && !seen[dep] {
-				// This is a new transitive dependency
-				path, depth := bfsWithPath(after, root, dep)
-				if depth > 1 { // Only report truly transitive (not direct)
-					newDeps = append(newDeps, TransitiveDep{
-						Target: dep,
-						Via:    path,
-						Depth:  depth,
-					})
-					seen[dep] = true
-				}
+		for dep, depth := range fromBFS.dist {
+			if depth <= 1 {
+				continue
 			}
-		}
-	}
-
-	// Find roots for before graph
-	beforeRoots := FindRoots(before)
-	if len(beforeRoots) == 0 {
-		for node := range before {
-			beforeRoots = append(beforeRoots, node)
-		}
-	}
-
-	seen = make(map[string]bool)
-
-	// Find lost transitive deps
-	for _, root := range beforeRoots {
-		beforeSet := beforeReach[root]
-		afterSet := afterReach[root]
-		if afterSet == nil {
-			afterSet = make(map[string]bool)
-		}
-
-		for dep := range beforeSet {
-			if !afterSet[dep] && !seen[dep] {
-				path, depth := bfsWithPath(before, root, dep)
-				if depth > 1 {
-					lostDeps = append(lostDeps, TransitiveDep{
-						Target: dep,
-						Via:    path,
-						Depth:  depth,
-					})
-					seen[dep] = true
-				}
+			if _, reached := otherBFS.dist[dep]; reached {
+				continue
 			}
+			if prev, seen := best[dep]; seen && prev.Depth >= depth {
+				continue
+			}
+			best[dep] = TransitiveDep{Target: dep, Via: fromBFS.path(dep), Depth: depth}
+		}
+		if !complete {
+			break
 		}
 	}
+	out := slices.Collect(maps.Values(best))
+	slices.SortFunc(out, func(a, b TransitiveDep) int { return cmp.Compare(a.Target, b.Target) })
+	return out, complete
+}
 
-	sort.Slice(newDeps, func(i, j int) bool { return newDeps[i].Target < newDeps[j].Target })
-	sort.Slice(lostDeps, func(i, j int) bool { return lostDeps[i].Target < lostDeps[j].Target })
-
-	return newDeps, lostDeps
+func diffReachability(before, after map[string][]string) (newDeps, lostDeps []TransitiveDep, truncated bool) {
+	budget := maxReachabilityWork
+	newDeps, okNew := reachDelta(after, before, &budget)
+	lostDeps, okLost := reachDelta(before, after, &budget)
+	return newDeps, lostDeps, !okNew || !okLost
 }
 
 // FindRoots returns nodes that no other node depends on.

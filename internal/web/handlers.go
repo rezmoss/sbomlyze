@@ -14,13 +14,13 @@ import (
 )
 
 type TreeNode struct {
-	ID           string     `json:"id"`
-	Name         string     `json:"name"`
-	Version      string     `json:"version"`
-	Type         string     `json:"type"`
-	Children     []TreeNode `json:"children,omitempty"`
-	HasChildren  bool       `json:"hasChildren"`
-	ChildrenIDs  []string   `json:"childrenIds,omitempty"`
+	ID          string     `json:"id"`
+	Name        string     `json:"name"`
+	Version     string     `json:"version"`
+	Type        string     `json:"type"`
+	Children    []TreeNode `json:"children,omitempty"`
+	HasChildren bool       `json:"hasChildren"`
+	ChildrenIDs []string   `json:"childrenIds,omitempty"`
 }
 
 type ComponentDetail struct {
@@ -206,11 +206,11 @@ func handleGetTree(w http.ResponseWriter, r *http.Request) {
 		sort.Strings(roots)
 	}
 
+	b := &treeBuilder{depGraph: state.DepGraph, compMap: compMap, budget: maxTreeCost, onPath: map[string]bool{}}
 	var treeNodes []TreeNode
 	for _, rootID := range roots {
 		if comp, ok := compMap[rootID]; ok {
-			node := buildTreeNode(comp, state.DepGraph, compMap, 0)
-			treeNodes = append(treeNodes, node)
+			treeNodes = append(treeNodes, b.node(comp, 0))
 		}
 	}
 
@@ -221,25 +221,46 @@ func handleGetTree(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func buildTreeNode(comp sbom.Component, depGraph map[string][]string, compMap map[string]sbom.Component, depth int) TreeNode {
+// tree budget: 1 per node + child IDs
+const maxTreeCost = 200_000
+
+// pre-expanded levels below each root
+const treeMaxDepth = 2
+
+type treeBuilder struct {
+	depGraph map[string][]string
+	compMap  map[string]sbom.Component
+	budget   int
+	onPath   map[string]bool // ancestors on current path, skips cycles
+}
+
+func (b *treeBuilder) node(comp sbom.Component, depth int) TreeNode {
+	deps := b.depGraph[comp.ID]
+	b.budget -= 1 + len(deps)
 	node := TreeNode{
 		ID:          comp.ID,
 		Name:        comp.Name,
 		Version:     comp.Version,
 		Type:        analysis.ExtractPURLType(comp.PURL),
-		ChildrenIDs: depGraph[comp.ID],
-		HasChildren: len(depGraph[comp.ID]) > 0,
+		ChildrenIDs: deps,
+		HasChildren: len(deps) > 0,
 	}
-
-	if depth < 2 && len(depGraph[comp.ID]) > 0 {
-		for _, childID := range depGraph[comp.ID] {
-			if childComp, ok := compMap[childID]; ok {
-				childNode := buildTreeNode(childComp, depGraph, compMap, depth+1)
-				node.Children = append(node.Children, childNode)
-			}
+	if depth >= treeMaxDepth || len(deps) == 0 {
+		return node
+	}
+	b.onPath[comp.ID] = true
+	defer delete(b.onPath, comp.ID)
+	for _, childID := range deps {
+		if b.budget <= 0 {
+			break
+		}
+		if b.onPath[childID] {
+			continue
+		}
+		if childComp, ok := b.compMap[childID]; ok {
+			node.Children = append(node.Children, b.node(childComp, depth+1))
 		}
 	}
-
 	return node
 }
 

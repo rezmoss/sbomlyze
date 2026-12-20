@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/rezmoss/sbomlyze/internal/sbom"
+	"github.com/rezmoss/sbomlyze/internal/textsafe"
 )
 
 // Stats holds SBOM statistics.
@@ -33,10 +34,10 @@ type Stats struct {
 
 // LicenseCategory groups license counts.
 type LicenseCategory struct {
-	Copyleft    int `json:"copyleft"`    // GPL, LGPL, AGPL, etc.
-	Permissive  int `json:"permissive"`  // MIT, BSD, Apache, etc.
+	Copyleft     int `json:"copyleft"`   // GPL, LGPL, AGPL, etc.
+	Permissive   int `json:"permissive"` // MIT, BSD, Apache, etc.
 	PublicDomain int `json:"public_domain"`
-	Unknown     int `json:"unknown"`
+	Unknown      int `json:"unknown"`
 }
 
 // ComputeStats calculates SBOM statistics.
@@ -184,52 +185,52 @@ func ExtractPURLType(purl string) string {
 
 // PrintStats prints SBOM statistics.
 func PrintStats(stats Stats) {
-	fmt.Printf("\n📦 SBOM Statistics\n")
-	fmt.Printf("==================\n\n")
+	textsafe.Printf("\n📦 SBOM Statistics\n")
+	textsafe.Printf("==================\n\n")
 
-	fmt.Printf("Total Components: %d\n\n", stats.TotalComponents)
+	textsafe.Printf("Total Components: %d\n\n", stats.TotalComponents)
 
 	if len(stats.ByType) > 0 {
-		fmt.Printf("By Package Type:\n")
+		textsafe.Printf("By Package Type:\n")
 		types := SortedKeys(stats.ByType)
 		for _, t := range types {
-			fmt.Printf("  %-12s %d\n", t, stats.ByType[t])
+			textsafe.Printf("  %-12s %d\n", t, stats.ByType[t])
 		}
 		fmt.Println()
 	}
 
-	fmt.Printf("Licenses:\n")
-	fmt.Printf("  With license:    %d\n", stats.TotalComponents-stats.WithoutLicense)
-	fmt.Printf("  Without license: %d\n", stats.WithoutLicense)
+	textsafe.Printf("Licenses:\n")
+	textsafe.Printf("  With license:    %d\n", stats.TotalComponents-stats.WithoutLicense)
+	textsafe.Printf("  Without license: %d\n", stats.WithoutLicense)
 	if len(stats.ByLicense) > 0 {
-		fmt.Printf("\n  Top Licenses:\n")
+		textsafe.Printf("\n  Top Licenses:\n")
 		licenses := SortedByValue(stats.ByLicense)
 		count := 0
 		for _, lic := range licenses {
 			if count >= 10 {
-				fmt.Printf("    ... and %d more\n", len(licenses)-10)
+				textsafe.Printf("    ... and %d more\n", len(licenses)-10)
 				break
 			}
-			fmt.Printf("    %-30s %d\n", lic, stats.ByLicense[lic])
+			textsafe.Printf("    %-30s %d\n", lic, stats.ByLicense[lic])
 			count++
 		}
 	}
 	fmt.Println()
 
-	fmt.Printf("Integrity:\n")
-	fmt.Printf("  With hashes:    %d\n", stats.WithHashes)
-	fmt.Printf("  Without hashes: %d\n", stats.WithoutHashes)
+	textsafe.Printf("Integrity:\n")
+	textsafe.Printf("  With hashes:    %d\n", stats.WithHashes)
+	textsafe.Printf("  Without hashes: %d\n", stats.WithoutHashes)
 	fmt.Println()
 
-	fmt.Printf("Dependencies:\n")
-	fmt.Printf("  Components with deps: %d\n", stats.WithDependencies)
-	fmt.Printf("  Total dep relations:  %d\n", stats.TotalDependencies)
+	textsafe.Printf("Dependencies:\n")
+	textsafe.Printf("  Components with deps: %d\n", stats.WithDependencies)
+	textsafe.Printf("  Total dep relations:  %d\n", stats.TotalDependencies)
 	fmt.Println()
 
 	if stats.DuplicateCount > 0 {
-		fmt.Printf("⚠️  Duplicates Found: %d\n", stats.DuplicateCount)
+		textsafe.Printf("⚠️  Duplicates Found: %d\n", stats.DuplicateCount)
 		for _, d := range stats.Duplicates {
-			fmt.Printf("  %s: %v\n", d.Name, d.Versions)
+			textsafe.Printf("  %s: %v\n", d.Name, d.Versions)
 		}
 		fmt.Println()
 	}

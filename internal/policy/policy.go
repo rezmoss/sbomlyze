@@ -195,6 +195,15 @@ func Evaluate(policy Policy, result analysis.DiffResult) []Violation {
 		}
 	}
 
+	if (policy.MaxDepth > 0 || policy.WarnNewTransitive) && result.Dependencies != nil && result.Dependencies.Truncated {
+		// fail closed on partial graph
+		violations = append(violations, Violation{
+			Rule:     "dependency_graph_too_large",
+			Message:  "dep graph too large; transitive rules unverified",
+			Severity: SeverityError,
+		})
+	}
+
 	if policy.MaxDepth > 0 && result.Dependencies != nil && result.Dependencies.DepthSummary != nil {
 		var violatingDeps []string
 		for _, td := range result.Dependencies.TransitiveNew {
