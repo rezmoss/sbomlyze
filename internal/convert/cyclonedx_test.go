@@ -207,7 +207,7 @@ func TestWriteCycloneDX_Hashes(t *testing.T) {
 			Name:    "test",
 			Version: "1.0",
 			Hashes: map[string]string{
-				"SHA256": "abcdef1234567890",
+				"SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
 			},
 		},
 	}
@@ -231,8 +231,8 @@ func TestWriteCycloneDX_Hashes(t *testing.T) {
 	if h.Algorithm != cdx.HashAlgoSHA256 {
 		t.Errorf("Hash algorithm = %q, want %q", h.Algorithm, cdx.HashAlgoSHA256)
 	}
-	if h.Value != "abcdef1234567890" {
-		t.Errorf("Hash value = %q, want %q", h.Value, "abcdef1234567890")
+	if h.Value != "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" {
+		t.Errorf("Hash value = %q, want %q", h.Value, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
 	}
 }
 
@@ -407,8 +407,9 @@ func TestWriteCycloneDX_Metadata(t *testing.T) {
 	if propMap["sbomlyze:source:type"] != "image" {
 		t.Errorf("source:type = %q, want %q", propMap["sbomlyze:source:type"], "image")
 	}
-	if propMap["sbomlyze:source:name"] != "test-image:latest" {
-		t.Errorf("source:name = %q, want %q", propMap["sbomlyze:source:name"], "test-image:latest")
+	// the scanned source is the described component
+	if mc := bom.Metadata.Component; mc == nil || mc.Name != "test-image:latest" || mc.Type != cdx.ComponentTypeContainer {
+		t.Errorf("metadata.component = %+v, want container test-image:latest", mc)
 	}
 }
 
@@ -445,7 +446,7 @@ func TestWriteCycloneDX_ComponentTypeMapping(t *testing.T) {
 		{"device", cdx.ComponentTypeDevice},
 		{"firmware", cdx.ComponentTypeFirmware},
 		{"file", cdx.ComponentTypeFile},
-		{"", cdx.ComponentTypeLibrary},          // default
+		{"", cdx.ComponentTypeLibrary},             // default
 		{"unknown-type", cdx.ComponentTypeLibrary}, // fallback
 	}
 
@@ -492,7 +493,7 @@ func TestWriteCycloneDX_HashAlgorithmNormalization(t *testing.T) {
 		t.Run(tt.input, func(t *testing.T) {
 			var buf bytes.Buffer
 			comps := []sbom.Component{
-				{Name: "test", Version: "1.0", Hashes: map[string]string{tt.input: "deadbeef"}},
+				{Name: "test", Version: "1.0", Hashes: map[string]string{tt.input: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}},
 			}
 			if err := WriteCycloneDX(&buf, comps, sbom.SBOMInfo{}); err != nil {
 				t.Fatalf("WriteCycloneDX failed: %v", err)
@@ -508,8 +509,8 @@ func TestWriteCycloneDX_HashAlgorithmNormalization(t *testing.T) {
 			if h.Algorithm != tt.want {
 				t.Errorf("hash algorithm = %q, want %q", h.Algorithm, tt.want)
 			}
-			if h.Value != "deadbeef" {
-				t.Errorf("hash value = %q, want %q", h.Value, "deadbeef")
+			if h.Value != "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" {
+				t.Errorf("hash value = %q, want %q", h.Value, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
 			}
 		})
 	}
@@ -522,9 +523,9 @@ func TestWriteCycloneDX_MultipleHashes(t *testing.T) {
 			Name:    "test",
 			Version: "1.0",
 			Hashes: map[string]string{
-				"SHA256": "abc123",
-				"MD5":    "def456",
-				"SHA512": "789xyz",
+				"SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+				"MD5":    "d41d8cd98f00b204e9800998ecf8427e",
+				"SHA512": "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e",
 			},
 		},
 	}
@@ -547,13 +548,13 @@ func TestWriteCycloneDX_MultipleHashes(t *testing.T) {
 	for _, h := range hashes {
 		hashMap[h.Algorithm] = h.Value
 	}
-	if hashMap[cdx.HashAlgoSHA256] != "abc123" {
+	if hashMap[cdx.HashAlgoSHA256] != "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" {
 		t.Errorf("SHA-256 value = %q, want abc123", hashMap[cdx.HashAlgoSHA256])
 	}
-	if hashMap[cdx.HashAlgoMD5] != "def456" {
+	if hashMap[cdx.HashAlgoMD5] != "d41d8cd98f00b204e9800998ecf8427e" {
 		t.Errorf("MD5 value = %q, want def456", hashMap[cdx.HashAlgoMD5])
 	}
-	if hashMap[cdx.HashAlgoSHA512] != "789xyz" {
+	if hashMap[cdx.HashAlgoSHA512] != "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e" {
 		t.Errorf("SHA-512 value = %q, want 789xyz", hashMap[cdx.HashAlgoSHA512])
 	}
 }
@@ -700,5 +701,26 @@ func TestWriteCycloneDX_BOMRefGeneration(t *testing.T) {
 				t.Errorf("BOMRef = %q, want %q", c.BOMRef, tt.wantRef)
 			}
 		})
+	}
+}
+
+// CDX 1.6: alg enum, fixed-length hex
+func TestWriteCycloneDX_DropsUnrepresentableHashes(t *testing.T) {
+	var buf bytes.Buffer
+	comps := []sbom.Component{{Name: "a", Version: "1", Hashes: map[string]string{
+		"SHA224":  "d14a028c2a3a2bc9476102bb288234c415a2b01f828ea62ac5b3e42f", // not a CycloneDX algorithm
+		"SHA-256": "not-hex",
+		"SHA-1":   "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+	}}}
+	if err := WriteCycloneDX(&buf, comps, sbom.SBOMInfo{}); err != nil {
+		t.Fatal(err)
+	}
+	var bom cdx.BOM
+	if err := cdx.NewBOMDecoder(bytes.NewReader(buf.Bytes()), cdx.BOMFileFormatJSON).Decode(&bom); err != nil {
+		t.Fatal(err)
+	}
+	h := *(*bom.Components)[0].Hashes
+	if len(h) != 1 || h[0].Algorithm != cdx.HashAlgoSHA1 {
+		t.Errorf("hashes = %+v, want only SHA-1", h)
 	}
 }

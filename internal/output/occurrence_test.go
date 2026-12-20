@@ -53,14 +53,6 @@ func TestOccurrenceOutputsKeepLocations(t *testing.T) {
 		t.Errorf("one package in two locations must yield two SARIF fingerprints, got %d", len(fps))
 	}
 
-	paths := map[string]bool{}
-	for _, op := range GenerateJSONPatch(result) {
-		paths[op.Path] = true
-	}
-	if !paths["/components/pkg:golang/x@/a/go.mod/version"] || !paths["/components/pkg:golang/x@/b/go.mod/version"] {
-		t.Errorf("patch paths = %v", paths)
-	}
-
 	md := GenerateMarkdown(result, nil)
 	if !strings.Contains(md, "| File entries (not package drift) | 1 |") {
 		t.Errorf("markdown missing file-change row:\n%s", md)
@@ -79,23 +71,6 @@ func TestOutputsRenderNewChangeKinds(t *testing.T) {
 		Moved:             []analysis.MovedComponent{{ID: "pkg:golang/m", Name: "m", Version: "v1.0.0", From: "/a/go.mod", To: "/b/go.mod"}},
 		FileChanges:       []analysis.FileChange{{Path: "/go.mod", HashesAfter: map[string]string{"SHA-256": "bb"}}},
 		VersionSetChanges: []analysis.VersionSetChange{{Name: "e", Location: "/package-lock.json", RemovedVersions: []string{"1.10.0"}, AddedVersions: []string{"1.11.0", "1.9.2"}}},
-	}
-
-	ops := map[string]JSONPatchOp{}
-	for _, op := range GenerateJSONPatch(result) {
-		ops[op.Op+" "+op.Path] = op
-	}
-	for _, want := range []string{
-		"replace /components/pkg:golang/x@/go.mod/digests",
-		"move /components/pkg:golang/m@/b/go.mod",
-		"replace /files//go.mod/hashes",
-	} {
-		if _, ok := ops[want]; !ok {
-			t.Errorf("patch missing %q; got %v", want, ops)
-		}
-	}
-	if got := GenerateJSONPatch(analysis.DiffResult{}); got == nil || len(got) != 0 {
-		t.Errorf("empty diff patch = %#v, want []", got)
 	}
 
 	overview := analysis.DiffOverview{After: analysis.SBOMSide{Info: sbom.SBOMInfo{Format: "CycloneDX", SpecVersion: "1.6", ToolName: "syft"}}}

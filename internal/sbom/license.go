@@ -27,11 +27,7 @@ func LicenseTermNames(lics []string) map[string]string {
 		if l == "" {
 			continue
 		}
-		parts := []string{l}
-		if isExpression(strings.Fields(l)) && !strings.ContainsAny(l, "()") && !hasOp(l, "OR") && !hasOp(l, "WITH") {
-			parts = splitOp(l, "AND")
-		}
-		for _, p := range parts {
+		for _, p := range topLevelAnd(l) {
 			name, key := termKey(p)
 			if _, ok := out[key]; name != "" && !ok {
 				out[key] = name
@@ -41,29 +37,69 @@ func LicenseTermNames(lics []string) map[string]string {
 	return out
 }
 
+// deprecatedSPDX: id -> replacement (license-list-XML obsoletedBy)
+var deprecatedSPDX = map[string]string{
+	"gpl-1.0": "GPL-1.0-only", "gpl-1.0+": "GPL-1.0-or-later",
+	"gpl-2.0": "GPL-2.0-only", "gpl-2.0+": "GPL-2.0-or-later",
+	"gpl-3.0": "GPL-3.0-only", "gpl-3.0+": "GPL-3.0-or-later",
+	"lgpl-2.0": "LGPL-2.0-only", "lgpl-2.0+": "LGPL-2.0-or-later",
+	"lgpl-2.1": "LGPL-2.1-only", "lgpl-2.1+": "LGPL-2.1-or-later",
+	"lgpl-3.0": "LGPL-3.0-only", "lgpl-3.0+": "LGPL-3.0-or-later",
+	"agpl-1.0": "AGPL-1.0-only", "agpl-3.0": "AGPL-3.0-only",
+	"gfdl-1.1": "GFDL-1.1-only", "gfdl-1.2": "GFDL-1.2-only", "gfdl-1.3": "GFDL-1.3-only",
+	"gpl-2.0-with-autoconf-exception":  "GPL-2.0-only WITH Autoconf-exception-2.0",
+	"gpl-2.0-with-bison-exception":     "GPL-2.0-only WITH Bison-exception-2.2",
+	"gpl-2.0-with-classpath-exception": "GPL-2.0-only WITH Classpath-exception-2.0",
+	"gpl-2.0-with-font-exception":      "GPL-2.0-only WITH Font-exception-2.0",
+	"gpl-2.0-with-gcc-exception":       "GPL-2.0-only WITH GCC-exception-2.0",
+	"gpl-3.0-with-autoconf-exception":  "GPL-3.0-only WITH Autoconf-exception-3.0",
+	"gpl-3.0-with-gcc-exception":       "GPL-3.0-only WITH GCC-exception-3.1",
+}
+
+// currentSPDX: replacement if deprecated
+func currentSPDX(id string) string {
+	if r, ok := deprecatedSPDX[strings.ToLower(id)]; ok {
+		return r
+	}
+	return id
+}
+
 // termKey: per-id keys; SPDX expression structure kept, so
-// LicenseRef-MIT-OR-Apache-2.0 != MIT OR Apache-2.0
+// LicenseRef-MIT-OR-Apache-2.0 != MIT OR Apache-2.0. Deprecated SPDX ids
+// key as their replacement (GPL-2.0 == GPL-2.0-only).
 func termKey(term string) (name, key string) {
 	term = strings.TrimSpace(term)
 	words := strings.Fields(strings.NewReplacer("(", " ( ", ")", " ) ").Replace(term))
 	if !isExpression(words) {
 		// single id or free text ("Apache 2.0"): SPDX LicenseRef folding
 		name = trimLicenseRef(term)
+		if cur := currentSPDX(name); cur != name {
+			_, key = termKey(cur) // may be "X WITH Y"
+			return name, key
+		}
 		return name, licenseKey(name)
 	}
-	for i, w := range words {
+	out := make([]string, 0, len(words))
+	for _, w := range words {
 		switch w {
 		case "AND", "OR", "WITH", "(", ")":
+			out = append(out, w)
 		default:
-			words[i] = licenseKey(trimLicenseRef(w))
+			// "-with-X-exception" -> "id WITH X", no parens
+			for _, part := range strings.Fields(currentSPDX(trimLicenseRef(w))) {
+				if part != "WITH" {
+					part = licenseKey(part)
+				}
+				out = append(out, part)
+			}
 		}
 	}
-	return term, strings.Join(words, " ")
+	return term, strings.Join(out, " ")
 }
 
-// isExpression: ids joined by AND/OR/WITH, no two ids in a row
+// isExpression: ids joined by ops, lone op excluded
 func isExpression(words []string) bool {
-	ops, prevID := 0, false
+	ops, ids, prevID := 0, 0, false
 	for _, w := range words {
 		switch w {
 		case "AND", "OR", "WITH":
@@ -75,10 +111,12 @@ func isExpression(words []string) bool {
 				return false
 			}
 			prevID = true
+			ids++
 		}
 	}
-	return ops > 0
+	return ops > 0 && ids > 0
 }
+
 // licenseKey: case-folded, SPDX idstring chars (MIT/X11 == MIT-X11)
 func licenseKey(s string) string {
 	return strings.Map(func(r rune) rune {
@@ -120,22 +158,56 @@ func osgiLicense(s string) string {
 	return s
 }
 
-func hasOp(s, op string) bool {
-	return len(splitOp(s, op)) > 1
-}
-
-// splitOp: split on " op "; SPDX operators are case-sensitive
-func splitOp(s, op string) []string {
-	f := strings.Fields(s)
-	var out []string
-	start := 0
-	for i, w := range f {
-		if w == op {
-			out = append(out, strings.Join(f[start:i], " "))
-			start = i + 1
+// topLevelAnd: split top-level AND, flatten parens
+func topLevelAnd(l string) []string {
+	words := strings.Fields(strings.NewReplacer("(", " ( ", ")", " ) ").Replace(l))
+	if !isExpression(words) {
+		return []string{l}
+	}
+	var parts []string
+	depth, start := 0, 0
+	for i, w := range words {
+		switch w {
+		case "(":
+			depth++
+		case ")":
+			depth--
+			if depth < 0 {
+				return []string{l}
+			}
+		case "OR":
+			if depth == 0 {
+				return []string{l}
+			}
+		case "AND":
+			if depth == 0 {
+				parts = append(parts, joinExpr(words[start:i]))
+				start = i + 1
+			}
 		}
 	}
-	return append(out, strings.Join(f[start:], " "))
+	if depth != 0 {
+		return []string{l}
+	}
+	parts = append(parts, joinExpr(words[start:]))
+	var out []string
+	for _, p := range parts {
+		if p == "" {
+			return []string{l} // dangling operator
+		}
+		// (A AND B) == A AND B
+		if inner := stripOuterParens(p); inner != p {
+			out = append(out, topLevelAnd(inner)...)
+		} else {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// joinExpr: "( A )" -> "(A)"
+func joinExpr(words []string) string {
+	return strings.NewReplacer("( ", "(", " )", ")").Replace(strings.Join(words, " "))
 }
 
 // SameLicenses: equal after LicenseTerms
@@ -204,16 +276,23 @@ func LicenseIDs(lics []string) map[string]string {
 		}
 		words := strings.Fields(strings.NewReplacer("(", " ", ")", " ").Replace(l))
 		if !isExpression(words) {
-			continue // free text: whole value only
+			// free text whole, unless deprecated expr id
+			if len(words) != 1 || !strings.Contains(currentSPDX(trimLicenseRef(words[0])), " ") {
+				continue
+			}
 		}
 		for _, w := range words {
 			switch w {
 			case "AND", "OR", "WITH":
 				continue
 			}
-			if name := trimLicenseRef(w); name != "" {
-				if _, ok := out[licenseKey(name)]; !ok {
-					out[licenseKey(name)] = name
+			name := trimLicenseRef(w)
+			for _, id := range strings.Fields(currentSPDX(name)) {
+				if id == "WITH" || name == "" {
+					continue
+				}
+				if _, ok := out[licenseKey(id)]; !ok {
+					out[licenseKey(id)] = name
 				}
 			}
 		}

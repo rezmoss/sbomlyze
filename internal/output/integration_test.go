@@ -14,6 +14,11 @@ import (
 )
 
 func buildRealDiffResult() analysis.DiffResult {
+	result, _, _ := buildRealDiff()
+	return result
+}
+
+func buildRealDiff() (analysis.DiffResult, []sbom.Component, []sbom.Component) {
 	before := []sbom.Component{
 		{ID: "pkg:npm/lodash@4.17.20", Name: "lodash", Version: "4.17.20", PURL: "pkg:npm/lodash@4.17.20",
 			Licenses: []string{"MIT"}, Hashes: map[string]string{"SHA256": "aaa111"}},
@@ -29,7 +34,7 @@ func buildRealDiffResult() analysis.DiffResult {
 		{ID: "pkg:npm/new-pkg@2.0.0", Name: "new-pkg", Version: "2.0.0", PURL: "pkg:npm/new-pkg@2.0.0",
 			Licenses: []string{"BSD-3-Clause"}},
 	}
-	return analysis.DiffComponents(before, after)
+	return analysis.DiffComponents(before, after), before, after
 }
 
 func TestSARIFOutput_ValidSchema(t *testing.T) {
@@ -130,8 +135,8 @@ func TestMarkdownOutput_ValidMarkdown(t *testing.T) {
 }
 
 func TestJSONPatch_ValidRFC6902(t *testing.T) {
-	result := buildRealDiffResult()
-	patch := GenerateJSONPatch(result)
+	result, before, after := buildRealDiff()
+	patch := GenerateJSONPatch(result, before, after)
 
 	if len(patch) == 0 {
 		t.Fatal("expected non-empty patch for diff with changes")

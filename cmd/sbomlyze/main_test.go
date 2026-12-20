@@ -904,3 +904,97 @@ func firstLines(s string, n int) string {
 	lines := strings.SplitN(s, "\n", n+1)
 	return strings.Join(lines[:min(n, len(lines))], "\n")
 }
+
+func TestMissingInputIsFatalInTolerantMode(t *testing.T) {
+	for _, args := range [][]string{
+		{"nonexistent.json"},
+		{testdataPath("cyclonedx-before.json"), "nonexistent.json"},
+		{"nonexistent-a.json", "nonexistent-b.json", "--json"},
+	} {
+		stdout, stderr, exitCode := runCLI(append(args, "--no-pager")...)
+		if exitCode != 1 || !strings.Contains(stderr, "no such file") {
+			t.Errorf("%v: exit=%d stderr=%q, want read err", args, exitCode, stderr)
+		}
+		if strings.Contains(stdout, "No differences found") {
+			t.Errorf("%v: reported no differences for a missing input", args)
+		}
+	}
+}
+
+func TestMistypedFlagIsRejected(t *testing.T) {
+	_, stderr, exitCode := runCLI(testdataPath("cyclonedx-before.json"), "--polcy", testdataPath("test-policy.json"))
+	if exitCode != 1 || !strings.Contains(stderr, `unknown flag "--polcy"`) {
+		t.Fatalf("exit=%d stderr=%q", exitCode, stderr)
+	}
+}
+
+func TestConvertDashOutputWritesStdout(t *testing.T) {
+	stdout, stderr, exitCode := runCLI("convert", testdataPath("syft-sample.json"), "--to", "spdx", "-o", "-")
+	if exitCode != 0 || !json.Valid([]byte(stdout)) {
+		t.Fatalf("exit=%d stderr=%q", exitCode, stderr)
+	}
+	if _, err := os.Stat("-"); err == nil {
+		_ = os.Remove("-")
+		t.Fatal("created a file named -")
+	}
+}
+
+func TestStatsCountPackagesNotFileEntries(t *testing.T) {
+	stdout, stderr, exitCode := runCLI(testdataPath("real-cyclonedx-alpine.json"), "--json")
+	if exitCode != 0 {
+		t.Fatalf("exit=%d stderr=%s", exitCode, stderr)
+	}
+	var out struct {
+		Stats struct {
+			Total      int            `json:"total_components"`
+			ByType     map[string]int `json:"by_type"`
+			WithHashes int            `json:"with_hashes"`
+		} `json:"stats"`
+	}
+	if err := json.Unmarshal([]byte(stdout), &out); err != nil {
+		t.Fatal(err)
+	}
+	// 96 comps: 15 libs, 1 OS, 80 files
+	if out.Stats.Total != 15 || out.Stats.ByType["file"] != 0 || out.Stats.ByType["operating-system"] != 0 {
+		t.Errorf("stats=%+v, want 15 pkgs, no file/os", out.Stats)
+	}
+	if out.Stats.WithHashes != 0 {
+		t.Errorf("with_hashes=%d: file digests counted", out.Stats.WithHashes)
+	}
+}
+
+// README depth example: app is metadata.component
+func TestDependencyDepthFromDescribedComponent(t *testing.T) {
+	stdout, stderr, _ := runCLI(testdataPath("depth-root-before.cdx.json"), testdataPath("depth-root-after.cdx.json"), "--json")
+	var out struct {
+		Diff struct {
+			Dependencies struct {
+				TransitiveNew []struct {
+					Target string   `json:"target"`
+					Via    []string `json:"via"`
+					Depth  int      `json:"depth"`
+				} `json:"transitive_new"`
+				DepthSummary map[string]int `json:"depth_summary"`
+			} `json:"dependencies"`
+		} `json:"diff"`
+	}
+	if err := json.Unmarshal([]byte(stdout), &out); err != nil {
+		t.Fatalf("%v; stderr=%s", err, stderr)
+	}
+	want := map[string]int{"pkg:npm/lodash": 2, "pkg:npm/underscore": 3, "pkg:npm/deep-lib": 4}
+	got := map[string]int{}
+	for _, d := range out.Diff.Dependencies.TransitiveNew {
+		got[d.Target] = d.Depth
+		if d.Via[0] != "pkg:npm/app" {
+			t.Errorf("%s via %v, want path from pkg:npm/app", d.Target, d.Via)
+		}
+	}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("%s depth %d, want %d (all: %v)", k, got[k], v, got)
+		}
+	}
+	if s := out.Diff.Dependencies.DepthSummary; s["depth_2"] != 1 || s["depth_3_plus"] != 2 {
+		t.Errorf("depth_summary = %v", s)
+	}
+}

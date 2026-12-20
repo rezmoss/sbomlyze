@@ -42,19 +42,14 @@ func TestDetectDuplicates(t *testing.T) {
 		}
 	})
 
-	t.Run("detects same version duplicates", func(t *testing.T) {
+	t.Run("one version at several locations is not a duplicate", func(t *testing.T) {
 		comps := []sbom.Component{
-			{ID: "pkg:npm/lodash", Name: "lodash", Version: "4.17.21"},
-			{ID: "pkg:npm/lodash", Name: "lodash", Version: "4.17.21"},
+			{ID: "pkg:npm/lodash", Name: "lodash", Version: "4.17.21", Locations: []string{"/a/package-lock.json"}},
+			{ID: "pkg:npm/lodash", Name: "lodash", Version: "4.17.21", Locations: []string{"/b/package-lock.json"}},
 		}
 
-		dups := DetectDuplicates(comps)
-
-		if len(dups) != 1 {
-			t.Errorf("expected 1 duplicate group, got %d", len(dups))
-		}
-		if len(dups) > 0 && len(dups[0].Versions) != 1 {
-			t.Errorf("expected 1 unique version, got %d", len(dups[0].Versions))
+		if dups := DetectDuplicates(comps); len(dups) != 0 {
+			t.Errorf("expected 0 duplicate groups, got %+v", dups)
 		}
 	})
 

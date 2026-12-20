@@ -27,7 +27,7 @@ func sampleSPDXComponents() []sbom.Component {
 				"cpe:2.3:a:axios_project:axios:1.6.0:*:*:*:*:*:*:*",
 			},
 			Hashes: map[string]string{
-				"SHA256": "abcdef1234567890",
+				"SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
 				"MD5":    "1234567890abcdef",
 			},
 			Dependencies: []string{"dep-follow"},
@@ -182,8 +182,9 @@ func TestWriteSPDX_ReParseRoundtrip(t *testing.T) {
 		t.Fatalf("Failed to re-parse SPDX output: %v", err)
 	}
 
-	if len(doc.Packages) != 2 {
-		t.Errorf("Re-parsed packages count = %d, want 2", len(doc.Packages))
+	// 2 pkgs + source root, last
+	if len(doc.Packages) != 3 || !strings.HasPrefix(string(doc.Packages[2].PackageSPDXIdentifier), "DocumentRoot-") {
+		t.Errorf("pkgs=%d, want 2 + root", len(doc.Packages))
 	}
 
 	pkg := doc.Packages[0]
@@ -295,8 +296,8 @@ func TestWriteSPDX_LicenseConcluded(t *testing.T) {
 			}
 
 			pkg := doc.Packages[0]
-			if pkg.PackageLicenseConcluded != tt.want {
-				t.Errorf("PackageLicenseConcluded = %q, want %q", pkg.PackageLicenseConcluded, tt.want)
+			if pkg.PackageLicenseDeclared != tt.want || pkg.PackageLicenseConcluded != "NOASSERTION" {
+				t.Errorf("declared=%q concluded=%q, want %q/NOASSERTION", pkg.PackageLicenseDeclared, pkg.PackageLicenseConcluded, tt.want)
 			}
 		})
 	}
@@ -309,7 +310,7 @@ func TestWriteSPDX_Checksums(t *testing.T) {
 			Name:    "test",
 			Version: "1.0",
 			Hashes: map[string]string{
-				"SHA-256": "abcdef1234567890",
+				"SHA-256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
 			},
 		},
 	}
@@ -332,8 +333,8 @@ func TestWriteSPDX_Checksums(t *testing.T) {
 	if cs.Algorithm != common.SHA256 {
 		t.Errorf("Checksum algorithm = %q, want %q", cs.Algorithm, common.SHA256)
 	}
-	if cs.Value != "abcdef1234567890" {
-		t.Errorf("Checksum value = %q, want %q", cs.Value, "abcdef1234567890")
+	if cs.Value != "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" {
+		t.Errorf("Checksum value = %q, want %q", cs.Value, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
 	}
 }
 
@@ -401,18 +402,23 @@ func TestWriteSPDX_DescribesRelationships(t *testing.T) {
 		t.Fatalf("Failed to re-parse: %v", err)
 	}
 
-	describesCount := 0
+	// DESCRIBES root; root CONTAINS each pkg
+	describes, contains := 0, 0
 	for _, rel := range doc.Relationships {
-		if rel.Relationship == common.TypeRelationshipDescribe {
-			if string(rel.RefA.ElementRefID) != "DOCUMENT" {
-				t.Errorf("DESCRIBES RefA = %q, want DOCUMENT", rel.RefA.ElementRefID)
+		switch rel.Relationship {
+		case common.TypeRelationshipDescribe:
+			if string(rel.RefA.ElementRefID) != "DOCUMENT" || !strings.HasPrefix(string(rel.RefB.ElementRefID), "DocumentRoot-") {
+				t.Errorf("DESCRIBES %q -> %q, want DOCUMENT -> DocumentRoot-*", rel.RefA.ElementRefID, rel.RefB.ElementRefID)
 			}
-			describesCount++
+			describes++
+		case common.TypeRelationshipContains:
+			if strings.HasPrefix(string(rel.RefA.ElementRefID), "DocumentRoot-") {
+				contains++
+			}
 		}
 	}
-
-	if describesCount != len(comps) {
-		t.Errorf("DESCRIBES relationship count = %d, want %d", describesCount, len(comps))
+	if describes != 1 || contains != len(comps) {
+		t.Errorf("DESCRIBES=%d want 1; CONTAINS=%d want %d", describes, contains, len(comps))
 	}
 }
 
@@ -517,16 +523,16 @@ func TestWriteSPDX_EmptyInput(t *testing.T) {
 		t.Errorf("DataLicense = %q, want CC0-1.0", doc.DataLicense)
 	}
 
-	if len(doc.Packages) > 0 {
-		t.Errorf("Expected zero packages, got %d", len(doc.Packages))
+	if len(doc.Packages) != 1 || !strings.HasPrefix(string(doc.Packages[0].PackageSPDXIdentifier), "DocumentRoot-") {
+		t.Errorf("Expected only the source root package, got %d", len(doc.Packages))
 	}
 }
 
 func TestWriteSPDX_DocumentName(t *testing.T) {
 	tests := []struct {
-		name       string
-		info       sbom.SBOMInfo
-		wantName   string
+		name     string
+		info     sbom.SBOMInfo
+		wantName string
 	}{
 		{
 			name:     "with source name",
@@ -578,7 +584,7 @@ func TestWriteSPDX_HashAlgorithmNormalization(t *testing.T) {
 		t.Run(tt.input, func(t *testing.T) {
 			var buf bytes.Buffer
 			comps := []sbom.Component{
-				{Name: "test", Version: "1.0", Hashes: map[string]string{tt.input: "deadbeef"}},
+				{Name: "test", Version: "1.0", Hashes: map[string]string{tt.input: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}},
 			}
 			if err := WriteSPDX(&buf, comps, sbom.SBOMInfo{}); err != nil {
 				t.Fatalf("WriteSPDX failed: %v", err)
@@ -597,8 +603,8 @@ func TestWriteSPDX_HashAlgorithmNormalization(t *testing.T) {
 			if cs.Algorithm != tt.want {
 				t.Errorf("checksum algorithm = %q, want %q", cs.Algorithm, tt.want)
 			}
-			if cs.Value != "deadbeef" {
-				t.Errorf("checksum value = %q, want %q", cs.Value, "deadbeef")
+			if cs.Value != "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" {
+				t.Errorf("checksum value = %q, want %q", cs.Value, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
 			}
 		})
 	}
@@ -611,9 +617,9 @@ func TestWriteSPDX_MultipleHashes(t *testing.T) {
 			Name:    "test",
 			Version: "1.0",
 			Hashes: map[string]string{
-				"SHA256": "abc123",
-				"MD5":    "def456",
-				"SHA512": "789xyz",
+				"SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+				"MD5":    "d41d8cd98f00b204e9800998ecf8427e",
+				"SHA512": "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e",
 			},
 		},
 	}
@@ -635,13 +641,13 @@ func TestWriteSPDX_MultipleHashes(t *testing.T) {
 	for _, cs := range pkg.PackageChecksums {
 		csMap[cs.Algorithm] = cs.Value
 	}
-	if csMap[common.SHA256] != "abc123" {
+	if csMap[common.SHA256] != "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" {
 		t.Errorf("SHA256 value = %q, want abc123", csMap[common.SHA256])
 	}
-	if csMap[common.MD5] != "def456" {
+	if csMap[common.MD5] != "d41d8cd98f00b204e9800998ecf8427e" {
 		t.Errorf("MD5 value = %q, want def456", csMap[common.MD5])
 	}
-	if csMap[common.SHA512] != "789xyz" {
+	if csMap[common.SHA512] != "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e" {
 		t.Errorf("SHA512 value = %q, want 789xyz", csMap[common.SHA512])
 	}
 }
@@ -666,8 +672,8 @@ func TestWriteSPDX_MultipleLicenses(t *testing.T) {
 
 	pkg := doc.Packages[0]
 	want := "MIT AND Apache-2.0 AND BSD-3-Clause"
-	if pkg.PackageLicenseConcluded != want {
-		t.Errorf("PackageLicenseConcluded = %q, want %q", pkg.PackageLicenseConcluded, want)
+	if pkg.PackageLicenseDeclared != want {
+		t.Errorf("PackageLicenseDeclared = %q, want %q", pkg.PackageLicenseDeclared, want)
 	}
 }
 

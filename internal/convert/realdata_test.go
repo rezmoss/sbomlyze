@@ -42,8 +42,8 @@ func TestRealData_CycloneDXAlpine_ToSPDX(t *testing.T) {
 		t.Fatalf("Failed to re-parse SPDX output: %v", err)
 	}
 
-	if len(reparsed) != len(comps) {
-		t.Errorf("Component count mismatch: original=%d, converted=%d", len(comps), len(reparsed))
+	if got, want := len(sbom.PackageComponents(reparsed)), len(sbom.PackageComponents(comps)); got != want {
+		t.Errorf("Package count mismatch: original=%d, converted=%d", want, got)
 	}
 
 	for i, pkg := range reparsed {
@@ -80,8 +80,8 @@ func TestRealData_CycloneDXAlpine_ToSyft(t *testing.T) {
 		t.Fatalf("Failed to re-parse Syft output: %v", err)
 	}
 
-	if len(reparsed) != len(comps) {
-		t.Errorf("Component count mismatch: original=%d, converted=%d", len(comps), len(reparsed))
+	if got, want := len(sbom.PackageComponents(reparsed)), len(sbom.PackageComponents(comps)); got != want {
+		t.Errorf("Package count mismatch: original=%d, converted=%d", want, got)
 	}
 }
 
@@ -107,8 +107,8 @@ func TestRealData_SPDXAlpine_ToCycloneDX(t *testing.T) {
 		t.Fatalf("Failed to re-parse CycloneDX output: %v", err)
 	}
 
-	if len(reparsed) != len(comps) {
-		t.Errorf("Component count mismatch: original=%d, converted=%d", len(comps), len(reparsed))
+	if got, want := len(sbom.PackageComponents(reparsed)), len(sbom.PackageComponents(comps)); got != want {
+		t.Errorf("Package count mismatch: original=%d, converted=%d", want, got)
 	}
 
 	for i, c := range reparsed {
@@ -140,8 +140,8 @@ func TestRealData_SPDXAlpine_ToSyft(t *testing.T) {
 		t.Fatalf("Failed to re-parse Syft output: %v", err)
 	}
 
-	if len(reparsed) != len(comps) {
-		t.Errorf("Component count mismatch: original=%d, converted=%d", len(comps), len(reparsed))
+	if got, want := len(sbom.PackageComponents(reparsed)), len(sbom.PackageComponents(comps)); got != want {
+		t.Errorf("Package count mismatch: original=%d, converted=%d", want, got)
 	}
 }
 
@@ -172,8 +172,8 @@ func TestRealData_SyftAlpine_ToCycloneDX(t *testing.T) {
 		t.Fatalf("Failed to re-parse CycloneDX output: %v", err)
 	}
 
-	if len(reparsed) != len(comps) {
-		t.Errorf("Component count mismatch: original=%d, converted=%d", len(comps), len(reparsed))
+	if got, want := len(sbom.PackageComponents(reparsed)), len(sbom.PackageComponents(comps)); got != want {
+		t.Errorf("Package count mismatch: original=%d, converted=%d", want, got)
 	}
 
 	origPURLs := make(map[string]bool)
@@ -222,8 +222,8 @@ func TestRealData_SyftAlpine_ToSPDX(t *testing.T) {
 		t.Fatalf("Failed to re-parse SPDX output: %v", err)
 	}
 
-	if len(reparsed) != len(comps) {
-		t.Errorf("Component count mismatch: original=%d, converted=%d", len(comps), len(reparsed))
+	if got, want := len(sbom.PackageComponents(reparsed)), len(sbom.PackageComponents(comps)); got != want {
+		t.Errorf("Package count mismatch: original=%d, converted=%d", want, got)
 	}
 }
 
@@ -254,15 +254,15 @@ func TestRealData_SyftPython_ToCycloneDX(t *testing.T) {
 		t.Fatalf("Failed to re-parse CycloneDX output: %v", err)
 	}
 
-	if len(reparsed) != len(comps) {
-		t.Errorf("Component count mismatch: original=%d, converted=%d", len(comps), len(reparsed))
+	if got, want := len(sbom.PackageComponents(reparsed)), len(sbom.PackageComponents(comps)); got != want {
+		t.Errorf("Package count mismatch: original=%d, converted=%d", want, got)
 	}
 
 	origNames := make(map[string]bool)
 	for _, c := range comps {
 		origNames[c.Name] = true
 	}
-	for _, c := range reparsed {
+	for _, c := range sbom.PackageComponents(reparsed) {
 		if !origNames[c.Name] {
 			t.Errorf("Unexpected component name %q in converted output", c.Name)
 		}
@@ -296,8 +296,8 @@ func TestRealData_SyftPython_ToSPDX(t *testing.T) {
 		t.Fatalf("Failed to re-parse SPDX output: %v", err)
 	}
 
-	if len(reparsed) != len(comps) {
-		t.Errorf("Component count mismatch: original=%d, converted=%d", len(comps), len(reparsed))
+	if got, want := len(sbom.PackageComponents(reparsed)), len(sbom.PackageComponents(comps)); got != want {
+		t.Errorf("Package count mismatch: original=%d, converted=%d", want, got)
 	}
 }
 

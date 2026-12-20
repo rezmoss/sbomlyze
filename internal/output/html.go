@@ -475,7 +475,7 @@ func generatorLabel(info sbom.SBOMInfo) string {
 // writeHTMLOccurrenceSections: moved, version-set, file changes
 func writeHTMLOccurrenceSections(sb *strings.Builder, result analysis.DiffResult) {
 	if len(result.OwnedFileDrift) > 0 {
-		fmt.Fprintf(sb, "<details open>\n<summary>⚠️ Owned File Drift (%d packages, same version, files changed)</summary>\n<table>\n", len(result.OwnedFileDrift))
+		fmt.Fprintf(sb, "<details open>\n<summary>⚠️ Owned File Drift (%s, same version, files changed)</summary>\n<table>\n", nouns(len(result.OwnedFileDrift), "package", "packages"))
 		sb.WriteString("<tr><th>Package</th><th>Version</th><th>File</th><th>Change</th><th>Config</th></tr>\n")
 		for _, d := range result.OwnedFileDrift {
 			for _, f := range d.Files {

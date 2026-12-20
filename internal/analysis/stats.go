@@ -3,6 +3,8 @@ package analysis
 import (
 	"fmt"
 	"os"
+	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -90,7 +92,8 @@ func ComputeStats(comps []sbom.Component) Stats {
 			}
 		}
 
-		if len(c.Hashes) > 0 {
+		// go h1/cargo are sha256: count as hashes
+		if len(c.DigestSet()) > 0 {
 			stats.WithHashes++
 		} else {
 			stats.WithoutHashes++
@@ -134,40 +137,166 @@ func ComputeStats(comps []sbom.Component) Stats {
 	return stats
 }
 
-// CategorizeLicense returns copyleft/permissive/public_domain/unknown.
-// licenseCategory: most restrictive of all terms, order-free
+// licenseCategory: AND most restrictive, OR least (SPDX)
 func licenseCategory(lics []string) string {
-	rank := map[string]int{"copyleft": 3, "permissive": 2, "public_domain": 1}
 	best := "unknown"
-	for _, name := range sbom.LicenseTermNames(lics) {
-		if c := CategorizeLicense(name); rank[c] > rank[best] {
-			best = c
-		}
+	for _, l := range lics {
+		best = moreRestrictive(best, expressionCategory(l))
 	}
 	return best
 }
 
-func CategorizeLicense(license string) string {
-	lic := strings.ToUpper(license)
+var categoryRank = map[string]int{"public_domain": 1, "permissive": 2, "copyleft": 3}
 
-	copyleftPrefixes := []string{"GPL", "LGPL", "AGPL", "MPL", "EPL", "CPL", "CDDL", "EUPL"}
-	for _, prefix := range copyleftPrefixes {
-		if strings.Contains(lic, prefix) {
+func moreRestrictive(a, b string) string {
+	if categoryRank[b] > categoryRank[a] {
+		return b
+	}
+	return a
+}
+
+// lessRestrictive: unknown alternatives ignored
+func lessRestrictive(a, b string) string {
+	switch {
+	case categoryRank[a] == 0:
+		return b
+	case categoryRank[b] == 0:
+		return a
+	case categoryRank[b] < categoryRank[a]:
+		return b
+	}
+	return a
+}
+
+// expressionCategory: precedence WITH, AND, OR
+func expressionCategory(expr string) string {
+	tokens := strings.Fields(strings.NewReplacer("(", " ( ", ")", " ) ").Replace(expr))
+	p := exprParser{tokens: tokens}
+	cat, ok := p.or()
+	if !ok || p.pos != len(tokens) || !strings.ContainsAny(expr, "()") && !hasOperator(tokens) {
+		return CategorizeLicense(strings.TrimSpace(expr))
+	}
+	return cat
+}
+
+func hasOperator(tokens []string) bool {
+	for _, t := range tokens {
+		if t == "AND" || t == "OR" || t == "WITH" {
+			return true
+		}
+	}
+	return false
+}
+
+type exprParser struct {
+	tokens []string
+	pos    int
+}
+
+func (p *exprParser) peek() string {
+	if p.pos < len(p.tokens) {
+		return p.tokens[p.pos]
+	}
+	return ""
+}
+
+func (p *exprParser) or() (string, bool) {
+	cat, ok := p.and()
+	for ok && p.peek() == "OR" {
+		p.pos++
+		var next string
+		next, ok = p.and()
+		cat = lessRestrictive(cat, next)
+	}
+	return cat, ok
+}
+
+func (p *exprParser) and() (string, bool) {
+	cat, ok := p.with()
+	for ok && p.peek() == "AND" {
+		p.pos++
+		var next string
+		next, ok = p.with()
+		cat = moreRestrictive(cat, next)
+	}
+	return cat, ok
+}
+
+// with: exception keeps license category
+func (p *exprParser) with() (string, bool) {
+	cat, ok := p.primary()
+	if ok && p.peek() == "WITH" {
+		p.pos++
+		switch p.peek() {
+		case "", "(", ")", "AND", "OR", "WITH":
+			return "", false
+		}
+		p.pos++
+	}
+	return cat, ok
+}
+
+func (p *exprParser) primary() (string, bool) {
+	switch t := p.peek(); t {
+	case "", ")", "AND", "OR", "WITH":
+		return "", false
+	case "(":
+		p.pos++
+		cat, ok := p.or()
+		if !ok || p.peek() != ")" {
+			return "", false
+		}
+		p.pos++
+		return cat, true
+	default:
+		p.pos++
+		return CategorizeLicense(t), true
+	}
+}
+
+var gplFamily = regexp.MustCompile(`^[AL]?GPL(V?[0-9][0-9.]*)?$`)
+
+// CategorizeLicense: Blue Oak list, else whole words
+func CategorizeLicense(license string) string {
+	id := strings.TrimSpace(license)
+	for _, pre := range []string{"LicenseRef-", "sha256:"} {
+		if len(id) > len(pre) && strings.EqualFold(id[:len(pre)], pre) {
+			id = id[len(pre):]
+		}
+	}
+	id = strings.TrimSuffix(id, "+") // SPDX "or later" suffix
+	if c, ok := blueOakCategory[strings.ToLower(id)]; ok {
+		return c
+	}
+
+	words := strings.FieldsFunc(strings.ToUpper(id), func(r rune) bool {
+		return (r < 'A' || r > 'Z') && (r < '0' || r > '9')
+	})
+	has := func(set ...string) bool {
+		for _, w := range words {
+			if slices.Contains(set, w) {
+				return true
+			}
+		}
+		return false
+	}
+	for _, w := range words {
+		if gplFamily.MatchString(w) {
 			return "copyleft"
 		}
 	}
-
-	permissivePrefixes := []string{"MIT", "BSD", "APACHE", "ISC", "ZLIB", "UNLICENSE", "WTFPL", "CC0", "EXPAT", "X11"}
-	for _, prefix := range permissivePrefixes {
-		if strings.Contains(lic, prefix) {
-			return "permissive"
+	// GFDL: the FSF's copyleft license for documentation
+	if has("MPL", "EPL", "CPL", "CDDL", "EUPL", "GFDL", "OSL", "SLEEPYCAT", "SSPL") {
+		return "copyleft"
+	}
+	if has("MIT", "BSD", "0BSD", "APACHE", "ISC", "ZLIB", "X11", "EXPAT", "WTFPL", "UNLICENSE", "CC0") {
+		return "permissive"
+	}
+	for i, w := range words {
+		if w == "PUBLICDOMAIN" || w == "PD" || w == "PUBLIC" && i+1 < len(words) && words[i+1] == "DOMAIN" {
+			return "public_domain"
 		}
 	}
-
-	if strings.Contains(lic, "PUBLIC-DOMAIN") || strings.Contains(lic, "PUBLIC DOMAIN") || strings.Contains(lic, "PUBLICDOMAIN") {
-		return "public_domain"
-	}
-
 	return "unknown"
 }
 

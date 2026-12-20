@@ -297,6 +297,36 @@ func TestCategorizeLicense(t *testing.T) {
 		{"Proprietary", "unknown"},
 		{"", "unknown"},
 		{"Some-Custom-License", "unknown"},
+
+		// Blue Oak Council lists (exact SPDX ids)
+		{"BSL-1.0", "permissive"},
+		{"PSF-2.0", "permissive"},
+		{"Unicode-DFS-2016", "permissive"},
+		{"curl", "permissive"},
+		{"CC0-1.0", "permissive"},
+		{"Unlicense", "permissive"},
+		{"MS-PL", "permissive"},
+		{"CECILL-B", "permissive"},
+		{"Sleepycat", "copyleft"},
+		{"OSL-3.0", "copyleft"},
+		{"MS-RL", "copyleft"},
+		{"LicenseRef-BSL-1.0", "permissive"},
+
+		// Debian/free-text names: whole words only
+		{"GPL-2+", "copyleft"},
+		{"GPL-3+-WITH-BISON-EXCEPTION", "copyleft"},
+		{"GPLv2", "copyleft"},
+		{"GFDL-1.3-only", "copyleft"},
+		{"BSD-3-clause-Regents", "permissive"},
+		{"MIT/X11", "permissive"},
+		{"PD", "public_domain"},
+		{"SDBM-PUBLIC-DOMAIN", "public_domain"},
+
+		// substrings are not license names
+		{"LicenseRef-Commercial-Limited", "unknown"},     // LIMITED contains MIT
+		{"LicenseRef-Proprietary-Disclaimer", "unknown"}, // contains ISC
+		{"Permit-Use", "unknown"},                        // PERMIT contains MIT
+		{"SIMPL-2.0", "unknown"},                         // contains MPL
 	}
 
 	for _, tt := range tests {
@@ -309,6 +339,30 @@ func TestCategorizeLicense(t *testing.T) {
 	}
 }
 
+func TestLicenseCategory_Expressions(t *testing.T) {
+	tests := []struct {
+		lics []string
+		want string
+	}{
+		{[]string{"BSD-3-Clause OR GPL-2.0-or-later"}, "permissive"}, // licensee may choose BSD
+		{[]string{"MIT AND GPL-2.0-only"}, "copyleft"},
+		{[]string{"(MIT OR GPL-2.0-only) AND LGPL-2.1-only"}, "copyleft"},
+		{[]string{"MIT OR GPL-2.0-only AND LGPL-2.1-only"}, "permissive"}, // AND binds tighter
+		{[]string{"GPL-2.0-only WITH Classpath-exception-2.0"}, "copyleft"},
+		{[]string{"Apache-2.0 WITH LLVM-exception OR MIT"}, "permissive"},
+		{[]string{"custom OR MIT"}, "permissive"}, // unknown alternative ignored
+		{[]string{"custom OR other"}, "unknown"},
+		{[]string{"MIT", "GPL-2.0-only"}, "copyleft"}, // separate entries all apply
+		{[]string{"(MIT"}, "permissive"},              // malformed: one name
+		{[]string{"MIT AND"}, "permissive"},
+	}
+	for _, tt := range tests {
+		if got := licenseCategory(tt.lics); got != tt.want {
+			t.Errorf("licenseCategory(%q) = %q, want %q", tt.lics, got, tt.want)
+		}
+	}
+}
+
 func TestComputeStats_CompoundLicenses(t *testing.T) {
 	comps := []sbom.Component{
 		{ID: "a", Name: "a", Licenses: []string{"MIT OR Apache-2.0"}},
@@ -318,7 +372,6 @@ func TestComputeStats_CompoundLicenses(t *testing.T) {
 		t.Errorf("expected compound license counted, got %v", stats.ByLicense)
 	}
 }
-
 
 func TestComputeStats_ByTypeFallsBackToComponentType(t *testing.T) {
 	comps := []sbom.Component{
@@ -335,5 +388,17 @@ func TestComputeStats_ByTypeFallsBackToComponentType(t *testing.T) {
 	}
 	if stats.ByType["operating-system"] != 1 {
 		t.Errorf("expected ByType[operating-system]=1, got %d", stats.ByType["operating-system"])
+	}
+}
+
+func TestComputeStats_PackageDigestsCountAsHashes(t *testing.T) {
+	comps := []sbom.Component{
+		{ID: "a", Name: "a", Digests: map[string]string{sbom.DigestGoH1: "h1:DMTTonx5m65Ic0GOoRY2c16WCbHxOOw6xxezuLaBpcU="}},
+		{ID: "b", Name: "b", Hashes: map[string]string{"SHA-256": "0cc4d3a27c799bae4873418ea11636735e9609b1f138ec3ac717b3b8b681a5c5"}},
+		{ID: "c", Name: "c"},
+	}
+	stats := ComputeStats(comps)
+	if stats.WithHashes != 2 || stats.WithoutHashes != 1 {
+		t.Errorf("with=%d without=%d, want 2 and 1", stats.WithHashes, stats.WithoutHashes)
 	}
 }

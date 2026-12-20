@@ -205,7 +205,7 @@ func TestEvaluate_CISADocumentMetadata(t *testing.T) {
 }
 
 func TestEvaluate_BSIContactFromSeparateFields(t *testing.T) {
-	comps := []sbom.Component{{Name: "a", Version: "1", Supplier: "Foo Org", SupplierContact: "sec@foo.example"}}
+	comps := []sbom.Component{{Name: "a", Version: "1", Supplier: "Foo Org", CreatorContact: "sec@foo.example"}}
 	info := sbom.SBOMInfo{SBOMAuthor: "Acme Security Team", SBOMAuthorContact: "sbom@acme.example"}
 	report := Evaluate(comps, info)
 
@@ -217,7 +217,7 @@ func TestEvaluate_BSIContactFromSeparateFields(t *testing.T) {
 		t.Errorf("bsi-author: passed=%v details=%q", author.Passed, author.Details)
 	}
 
-	urlOnly := Evaluate([]sbom.Component{{Name: "a", Version: "1", Supplier: "Foo", SupplierContact: "https://foo.example"}}, sbom.SBOMInfo{})
+	urlOnly := Evaluate([]sbom.Component{{Name: "a", Version: "1", Supplier: "Foo", CreatorContact: "https://foo.example"}}, sbom.SBOMInfo{})
 	if !findCheck(t, urlOnly.BSI, "bsi-creator").Passed {
 		t.Error("bsi-creator failed with a separate URL contact")
 	}

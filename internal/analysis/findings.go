@@ -228,7 +228,7 @@ func detectSplitLicenses(comps []sbom.Component) []Finding {
 		return nil
 	}
 	limit := min(len(names), 5)
-	msg := fmt.Sprintf("%d packages list AND/OR/WITH as a license: the SBOM generator split a license expression (%s", len(names), strings.Join(names[:limit], ", "))
+	msg := fmt.Sprintf("%s AND/OR/WITH as a license: the SBOM generator split a license expression (%s", nounsVerb(len(names), "package lists", "packages list"), strings.Join(names[:limit], ", "))
 	if len(names) > limit {
 		msg += fmt.Sprintf(" + %d more", len(names)-limit)
 	}
@@ -316,6 +316,22 @@ func detectLowDigestCoverage(result DiffResult) []Finding {
 	}}
 }
 
+// pickWord: singular for +1/-1
+func pickWord(n int, one, many string) string {
+	if n == 1 || n == -1 {
+		return one
+	}
+	return many
+}
+
+// nounsVerb: "1 package lists", "2 packages list"
+func nounsVerb(n int, one, many string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+	return fmt.Sprintf("%d %s", n, many)
+}
+
 func plural(n int, word string) string {
 	if n == 1 {
 		return "1 " + word
@@ -387,7 +403,7 @@ func detectVanishedEcosystems(overview DiffOverview) []Finding {
 	for _, t := range appeared {
 		findings = append(findings, Finding{
 			Icon:    "\u2795",
-			Message: fmt.Sprintf("New ecosystem: %s (%d packages)", t, aTypes[t]),
+			Message: fmt.Sprintf("New ecosystem: %s (%s)", t, plural(aTypes[t], "package")),
 		})
 	}
 
@@ -732,7 +748,7 @@ func detectInventoryDelta(overview DiffOverview) []Finding {
 	pkgDelta := aTotal - bTotal
 	if pkgDelta != 0 {
 		pct := float64(pkgDelta) / float64(bTotal) * 100
-		parts = append(parts, fmt.Sprintf("%+d components (%.1f%%)", pkgDelta, pct))
+		parts = append(parts, fmt.Sprintf("%+d %s (%.1f%%)", pkgDelta, pickWord(pkgDelta, "component", "components"), pct))
 	}
 
 	bFiles := overview.Before.Info.FilesCount
@@ -740,7 +756,7 @@ func detectInventoryDelta(overview DiffOverview) []Finding {
 	if bFiles > 0 && aFiles > 0 && bFiles != aFiles {
 		fileDelta := aFiles - bFiles
 		pct := float64(fileDelta) / float64(bFiles) * 100
-		parts = append(parts, fmt.Sprintf("%+d files (%.1f%%)", fileDelta, pct))
+		parts = append(parts, fmt.Sprintf("%+d %s (%.1f%%)", fileDelta, pickWord(fileDelta, "file", "files"), pct))
 	}
 
 	bContains := overview.Before.Info.RelationshipCounts["contains"]
@@ -748,7 +764,7 @@ func detectInventoryDelta(overview DiffOverview) []Finding {
 	if bContains > 0 && aContains > 0 && bContains != aContains {
 		relDelta := aContains - bContains
 		pct := float64(relDelta) / float64(bContains) * 100
-		parts = append(parts, fmt.Sprintf("%+d relationships (%.1f%%)", relDelta, pct))
+		parts = append(parts, fmt.Sprintf("%+d %s (%.1f%%)", relDelta, pickWord(relDelta, "relationship", "relationships"), pct))
 	}
 
 	if len(parts) == 0 {
@@ -831,7 +847,7 @@ func detectOwnedFileDrift(result DiffResult, overview DiffOverview) []Finding {
 			}
 			parts[i] += ")"
 		}
-		msg := fmt.Sprintf("%d packages changed owned files without a version change: %s", n, strings.Join(parts, ", "))
+		msg := fmt.Sprintf("%s owned files without a version change: %s", nounsVerb(n, "package changed", "packages changed"), strings.Join(parts, ", "))
 		if n > limit {
 			msg += fmt.Sprintf(" + %d more", n-limit)
 		}
@@ -853,7 +869,7 @@ func detectOwnedFileDrift(result DiffResult, overview DiffOverview) []Finding {
 	}
 	if len(same) > 0 {
 		limit := min(len(same), 5)
-		msg := fmt.Sprintf("%d version changes where every hashed owned file is byte-identical: %s", len(same), strings.Join(same[:limit], ", "))
+		msg := fmt.Sprintf("%s where every hashed owned file is byte-identical: %s", nounsVerb(len(same), "version change", "version changes"), strings.Join(same[:limit], ", "))
 		if len(same) > limit {
 			msg += fmt.Sprintf(" + %d more", len(same)-limit)
 		}
@@ -905,11 +921,11 @@ func detectFileChanges(result DiffResult) []Finding {
 		return s
 	}
 	if len(unowned) == n { // no ownership data (e.g. CycloneDX)
-		msg := fmt.Sprintf("%d file entries changed content (not package integrity drift): %s", n, sample(unowned))
+		msg := fmt.Sprintf("%s content (not package integrity drift): %s", nounsVerb(n, "file entry changed", "file entries changed"), sample(unowned))
 		return []Finding{{Icon: "\U0001f4c4", Message: msg}}
 	}
-	msg := fmt.Sprintf("%d file entries changed content: %d in packages that changed version, %d in same-version packages, %d not owned by any package",
-		n, len(upgraded), len(same), len(unowned))
+	msg := fmt.Sprintf("%s content: %d in packages that changed version, %d in same-version packages, %d not owned by any package",
+		nounsVerb(n, "file entry changed", "file entries changed"), len(upgraded), len(same), len(unowned))
 	switch {
 	case len(unowned) > 0:
 		msg += ": " + sample(unowned)

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 )
@@ -47,7 +48,8 @@ func (p *ParseOptions) AddWarning(file, message, field string) {
 	})
 }
 
-func ParseArgs(args []string) Options {
+// ParseArgs: unknown/missing/ignored flags are errors
+func ParseArgs(args []string) (Options, error) {
 	opts := Options{
 		Strict: false,
 		Format: "text",
@@ -55,61 +57,110 @@ func ParseArgs(args []string) Options {
 
 	if len(args) > 1 && args[1] == "convert" {
 		opts.Convert = true
-		args = append(args[:1], args[2:]...)
+		args = append(args[:1:1], args[2:]...)
 	}
 
+	value := func(i int) (string, error) {
+		if i+1 >= len(args) || (strings.HasPrefix(args[i+1], "-") && args[i+1] != "-") {
+			return "", fmt.Errorf("flag %s requires a value", args[i])
+		}
+		return args[i+1], nil
+	}
+
+	seen := map[string]bool{} // canonical flag names given
 	for i := 1; i < len(args); i++ {
-		switch args[i] {
+		arg := args[i]
+		switch arg {
 		case "--json":
+			seen["--json"] = true
 			opts.JSONOutput = true
 			opts.Format = "json"
 		case "--strict":
 			opts.Strict = true
 		case "--tolerant":
 			opts.Strict = false
-		case "--policy":
-			if i+1 < len(args) {
-				opts.PolicyFile = args[i+1]
-				i++
+		case "--policy", "--format", "-f", "--to", "-o", "--output", "--port":
+			v, err := value(i)
+			if err != nil {
+				return opts, err
 			}
-		case "--format", "-f":
-			if i+1 < len(args) {
-				opts.Format = args[i+1]
-				if opts.Format == "json" {
-					opts.JSONOutput = true
+			i++
+			switch arg {
+			case "--policy":
+				seen["--policy"] = true
+				opts.PolicyFile = v
+			case "--format", "-f":
+				seen["--format"] = true
+				opts.Format = v
+				opts.JSONOutput = v == "json"
+			case "--to":
+				seen["--to"] = true
+				opts.TargetFormat = v
+			case "-o", "--output":
+				seen["-o"] = true
+				opts.OutputFile = v
+			case "--port":
+				seen["--port"] = true
+				port, err := strconv.Atoi(v)
+				if err != nil || port < 1 || port > 65535 {
+					return opts, fmt.Errorf("invalid port %q: must be 1-65535", v)
 				}
-				i++
-			}
-		case "--to":
-			if i+1 < len(args) {
-				opts.TargetFormat = args[i+1]
-				i++
-			}
-		case "-o", "--output":
-			if i+1 < len(args) {
-				opts.OutputFile = args[i+1]
-				i++
+				opts.WebPort = port
 			}
 		case "--interactive", "-i":
+			seen["-i"] = true
 			opts.Interactive = true
 		case "--no-pager":
 			opts.NoPager = true
 		case "--compliance":
+			seen["--compliance"] = true
 			opts.Compliance = true
 		case "-web", "--web":
 			opts.WebServer = true
-		case "--port":
-			if i+1 < len(args) {
-				port, _ := strconv.Atoi(args[i+1])
-				opts.WebPort = port
-				i++
-			}
 		default:
-			if args[i] == "-" || !strings.HasPrefix(args[i], "-") {
-				opts.Files = append(opts.Files, args[i])
+			if arg != "-" && strings.HasPrefix(arg, "-") {
+				return opts, fmt.Errorf("unknown flag %q (see --help)", arg)
 			}
+			opts.Files = append(opts.Files, arg)
 		}
 	}
 
-	return opts
+	return opts, validate(opts, seen)
+}
+
+// validate: reject flags the mode ignores
+func validate(o Options, seen map[string]bool) error {
+	var mode string
+	var allowed map[string]bool
+	switch {
+	case o.WebServer:
+		if o.Convert {
+			return fmt.Errorf("-web cannot be combined with convert")
+		}
+		if len(o.Files) > 0 {
+			return fmt.Errorf("-web takes no SBOM files; use browser")
+		}
+		mode, allowed = "-web", map[string]bool{"--port": true}
+	case o.Convert:
+		if len(o.Files) > 1 {
+			return fmt.Errorf("convert takes one input, got %d", len(o.Files))
+		}
+		mode, allowed = "convert", map[string]bool{"--to": true, "-o": true}
+	case o.Interactive:
+		if len(o.Files) > 1 {
+			return fmt.Errorf("-i explores a single SBOM, got %d", len(o.Files))
+		}
+		mode, allowed = "-i", map[string]bool{"-i": true}
+	default:
+		if len(o.Files) > 2 {
+			return fmt.Errorf("expected one or two SBOMs, got %d", len(o.Files))
+		}
+		mode, allowed = "stats/diff", map[string]bool{"--json": true, "--format": true, "--policy": true, "--compliance": true}
+	}
+	for _, f := range []string{"--json", "--format", "--policy", "--compliance", "--to", "-o", "--port", "-i"} {
+		if seen[f] && !allowed[f] {
+			return fmt.Errorf("%s is not valid in %s mode", f, mode)
+		}
+	}
+	return nil
 }

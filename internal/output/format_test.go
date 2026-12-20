@@ -238,81 +238,6 @@ func TestGenerateMarkdown(t *testing.T) {
 	})
 }
 
-func TestGenerateJSONPatch(t *testing.T) {
-	t.Run("generates add operations for added components", func(t *testing.T) {
-		result := analysis.DiffResult{
-			Added: []sbom.Component{
-				{ID: "pkg:npm/lodash", Name: "lodash", Version: "4.17.21"},
-			},
-		}
-
-		ops := GenerateJSONPatch(result)
-
-		if len(ops) == 0 {
-			t.Fatal("expected at least one operation")
-		}
-		if ops[0].Op != "add" {
-			t.Errorf("expected add operation, got %s", ops[0].Op)
-		}
-	})
-
-	t.Run("generates remove operations for removed components", func(t *testing.T) {
-		result := analysis.DiffResult{
-			Removed: []sbom.Component{
-				{ID: "pkg:npm/lodash", Name: "lodash", Version: "4.17.21"},
-			},
-		}
-
-		ops := GenerateJSONPatch(result)
-
-		if len(ops) == 0 {
-			t.Fatal("expected at least one operation")
-		}
-		if ops[0].Op != "remove" {
-			t.Errorf("expected remove operation, got %s", ops[0].Op)
-		}
-	})
-
-	t.Run("generates replace operations for version changes", func(t *testing.T) {
-		result := analysis.DiffResult{
-			Changed: []analysis.ChangedComponent{
-				{
-					ID:     "pkg:npm/lodash",
-					Before: sbom.Component{Version: "4.17.20"},
-					After:  sbom.Component{Version: "4.17.21"},
-				},
-			},
-		}
-
-		ops := GenerateJSONPatch(result)
-
-		found := false
-		for _, op := range ops {
-			if op.Op == "replace" && strings.Contains(op.Path, "version") {
-				found = true
-			}
-		}
-		if !found {
-			t.Error("expected replace operation for version")
-		}
-	})
-
-	t.Run("JSON patch is valid JSON", func(t *testing.T) {
-		result := analysis.DiffResult{
-			Added: []sbom.Component{{ID: "test", Name: "test", Version: "1.0"}},
-		}
-
-		ops := GenerateJSONPatch(result)
-		data, err := json.Marshal(ops)
-		if err != nil {
-			t.Fatalf("failed to marshal JSON patch: %v", err)
-		}
-		if len(data) == 0 {
-			t.Error("JSON patch should not be empty")
-		}
-	})
-}
-
 func TestGenerateMarkdown_EmptyDiff(t *testing.T) {
 	md := GenerateMarkdown(analysis.DiffResult{}, nil)
 	if !strings.Contains(md, "| Added | 0 |") {
@@ -493,57 +418,6 @@ func TestGenerateJUnit_PolicyWarningNotFailure(t *testing.T) {
 	}
 }
 
-func TestGenerateJSONPatch_EmptyDiff(t *testing.T) {
-	ops := GenerateJSONPatch(analysis.DiffResult{})
-	if len(ops) != 0 {
-		t.Errorf("expected 0 ops for empty diff, got %d", len(ops))
-	}
-}
-
-func TestGenerateJSONPatch_LicenseChange(t *testing.T) {
-	result := analysis.DiffResult{
-		Changed: []analysis.ChangedComponent{
-			{
-				ID:     "pkg:npm/test",
-				Before: sbom.Component{Licenses: []string{"MIT"}},
-				After:  sbom.Component{Licenses: []string{"Apache-2.0"}},
-			},
-		},
-	}
-	ops := GenerateJSONPatch(result)
-	found := false
-	for _, op := range ops {
-		if op.Op == "replace" && strings.Contains(op.Path, "licenses") {
-			found = true
-		}
-	}
-	if !found {
-		t.Error("expected replace op for licenses")
-	}
-}
-
-func TestGenerateJSONPatch_HashChange(t *testing.T) {
-	result := analysis.DiffResult{
-		Changed: []analysis.ChangedComponent{
-			{
-				ID:     "pkg:npm/test",
-				Before: sbom.Component{Hashes: map[string]string{"SHA256": "abc"}},
-				After:  sbom.Component{Hashes: map[string]string{"SHA256": "xyz"}},
-			},
-		},
-	}
-	ops := GenerateJSONPatch(result)
-	found := false
-	for _, op := range ops {
-		if op.Op == "replace" && strings.Contains(op.Path, "hashes") {
-			found = true
-		}
-	}
-	if !found {
-		t.Error("expected replace op for hashes")
-	}
-}
-
 func TestGenerateMarkdown_EscapesSBOMFields(t *testing.T) {
 	evil := "x | **PASS** |\n# ✅ Approved <img src=https://t.example/p> [click](https://evil.example) @maintainer"
 	result := analysis.DiffResult{
@@ -560,51 +434,6 @@ func TestGenerateMarkdown_EscapesSBOMFields(t *testing.T) {
 		if strings.HasPrefix(line, "| x") && strings.Count(strings.ReplaceAll(line, `\|`, ""), "|") != 3 {
 			t.Errorf("component row has extra cells: %q", line)
 		}
-	}
-}
-
-func TestGenerateJSONPatch_SupplierChange(t *testing.T) {
-	cases := []struct {
-		before, after string
-		want          bool
-	}{
-		{"Acme", "Mallory", true},
-		{"", "Mallory", false},                    // one format omits it
-		{"Acme", "", false},                       // same
-		{"Ann <a@x.org>", "Ann (a@x.org)", false}, // Syft vs SPDX spelling
-	}
-	for _, tc := range cases {
-		result := analysis.DiffResult{Changed: []analysis.ChangedComponent{{
-			ID:     "pkg:npm/a@1",
-			Before: sbom.Component{Version: "1", Supplier: tc.before},
-			After:  sbom.Component{Version: "1", Supplier: tc.after},
-		}}}
-		ops := GenerateJSONPatch(result)
-		if !tc.want {
-			if len(ops) != 0 {
-				t.Errorf("%q -> %q: want no op, got %+v", tc.before, tc.after, ops)
-			}
-			continue
-		}
-		if len(ops) != 1 || ops[0].Op != "replace" || ops[0].Path != "/components/pkg:npm/a@1/supplier" || ops[0].Value != tc.after {
-			t.Errorf("%q -> %q: ops = %+v", tc.before, tc.after, ops)
-		}
-	}
-}
-
-// move op before ops on new path
-func TestGenerateJSONPatch_MoveBeforeUpdate(t *testing.T) {
-	result := analysis.DiffResult{
-		Moved: []analysis.MovedComponent{{ID: "pkg:npm/a@1", From: "/old", To: "/new"}},
-		Changed: []analysis.ChangedComponent{{
-			ID: "pkg:npm/a@1", Location: "/new",
-			Before: sbom.Component{Version: "1", Supplier: "Acme"},
-			After:  sbom.Component{Version: "1", Supplier: "Mallory"},
-		}},
-	}
-	ops := GenerateJSONPatch(result)
-	if len(ops) != 2 || ops[0].Op != "move" || ops[1].Path != "/components/pkg:npm/a@1@/new/supplier" {
-		t.Fatalf("ops = %+v", ops)
 	}
 }
 

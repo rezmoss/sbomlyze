@@ -70,35 +70,26 @@ func handleUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var comps []sbom.Component
-	var info sbom.SBOMInfo
+	// same parsing as CLI
 	var warnings []string
-
-	if sbom.IsCycloneDX(data) {
-		comps, info, err = sbom.ParseCycloneDXWithInfo(data)
-	} else if sbom.IsCycloneDXXML(data) {
-		comps, info, err = sbom.ParseCycloneDXXMLWithInfo(data)
-	} else if sbom.IsSyft(data) {
-		comps, info, err = sbom.ParseSyftWithInfo(data)
-		if skipped := (*sbom.SkippedError)(nil); errors.As(err, &skipped) {
-			// keep parsed comps, warn it's partial
-			warnings = append(warnings, err.Error())
-			err = nil
-		}
-	} else if sbom.IsSPDX(data) {
-		comps, err = sbom.ParseSPDXFromBytes(data)
-	} else {
-		http.Error(w, "Unknown SBOM format", http.StatusBadRequest)
-		return
+	comps, info, err := sbom.ParseDataWithInfo(data)
+	if skipped := (*sbom.SkippedError)(nil); errors.As(err, &skipped) {
+		// keep parsed comps, warn it's partial
+		warnings = append(warnings, err.Error())
+		err = nil
 	}
-
 	if err != nil {
+		if err.Error() == "unknown SBOM format" {
+			http.Error(w, "Unknown SBOM format", http.StatusBadRequest)
+			return
+		}
 		http.Error(w, "Failed to parse SBOM: "+err.Error(), http.StatusBadRequest)
 		return
 	}
 
 	comps = sbom.NormalizeComponents(comps)
-	stats := analysis.ComputeStats(comps)
+	// stats: pkgs only; evidence kept for views
+	stats := analysis.ComputeStats(sbom.PackageComponents(comps))
 	depGraph := analysis.BuildDependencyGraph(comps)
 
 	relationships := info.RelationshipCounts
@@ -113,7 +104,9 @@ func handleUpload(w http.ResponseWriter, r *http.Request) {
 	if sbom.IsSyft(data) {
 		fileIdx = buildFileIndex(data, comps, compIndex)
 	} else {
-		fileIdx = buildFileIndexFromLocations(comps, compIndex)
+		// SPDX files + CDX file comps
+		_, inventory, _ := analysis.DiffInputs(comps, info.Files)
+		fileIdx = buildFileIndexFromLocations(comps, compIndex, inventory)
 	}
 
 	state.mu.Lock()
@@ -131,7 +124,7 @@ func handleUpload(w http.ResponseWriter, r *http.Request) {
 
 	resp := map[string]interface{}{
 		"success":    true,
-		"components": len(comps),
+		"components": stats.TotalComponents, // packages, as in the stats
 		"info":       info,
 	}
 	if fileIdx != nil {

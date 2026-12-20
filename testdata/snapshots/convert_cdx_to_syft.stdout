@@ -4,13 +4,16 @@
       "id": "lodash@4.17.20",
       "name": "lodash",
       "version": "4.17.20",
-      "type": "library",
+      "type": "npm",
       "foundBy": "",
       "locations": [],
       "licenses": [
         {
           "value": "MIT",
-          "spdxExpression": "MIT"
+          "spdxExpression": "MIT",
+          "type": "declared",
+          "urls": [],
+          "locations": []
         }
       ],
       "language": "",
@@ -21,13 +24,16 @@
       "id": "express@4.18.0",
       "name": "express",
       "version": "4.18.0",
-      "type": "library",
+      "type": "npm",
       "foundBy": "",
       "locations": [],
       "licenses": [
         {
           "value": "MIT",
-          "spdxExpression": "MIT"
+          "spdxExpression": "MIT",
+          "type": "declared",
+          "urls": [],
+          "locations": []
         }
       ],
       "language": "",
@@ -38,7 +44,7 @@
       "id": "old-package@1.0.0",
       "name": "old-package",
       "version": "1.0.0",
-      "type": "library",
+      "type": "npm",
       "foundBy": "",
       "locations": [],
       "licenses": [],
@@ -52,18 +58,19 @@
   "source": {
     "id": "",
     "name": "",
+    "version": "",
     "type": "",
-    "target": null
+    "metadata": {}
   },
   "distro": {
     "name": "",
     "version": "",
     "prettyName": "",
-    "idLike": null
+    "idLike": []
   },
   "descriptor": {
     "name": "sbomlyze",
-    "version": "convert"
+    "version": "dev"
   },
   "schema": {
     "version": "16.0.16",

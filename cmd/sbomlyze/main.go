@@ -5,7 +5,9 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
+	"io"
 	"os"
+	"strings"
 
 	"github.com/rezmoss/sbomlyze/internal/analysis"
 	"github.com/rezmoss/sbomlyze/internal/cli"
@@ -38,7 +40,11 @@ func main() {
 		os.Exit(1)
 	}
 
-	opts := cli.ParseArgs(os.Args)
+	opts, err := cli.ParseArgs(os.Args)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "err: %v\n", err)
+		os.Exit(1)
+	}
 
 	stdinInputs := 0
 	for _, path := range opts.Files {
@@ -86,7 +92,7 @@ func main() {
 		comps = sbom.NormalizeComponents(comps)
 
 		var w *os.File
-		if opts.OutputFile != "" {
+		if opts.OutputFile != "" && opts.OutputFile != "-" {
 			w, err = os.Create(opts.OutputFile)
 			if err != nil {
 				fmt.Fprintf(os.Stderr, "err: create output: %v\n", err)
@@ -129,7 +135,8 @@ func main() {
 
 		spin.Start("Analyzing...")
 		comps = sbom.NormalizeComponents(comps)
-		stats := analysis.ComputeStats(comps)
+		// file/OS entries are evidence, not pkgs
+		stats := analysis.ComputeStats(sbom.PackageComponents(comps))
 		findings := analysis.ComputeSingleFindings(stats, sbomInfo, comps)
 		spin.Done("Done")
 
@@ -146,9 +153,6 @@ func main() {
 			return
 		}
 
-		p := pager.Start(opts.NoPager)
-		defer p.Stop()
-
 		// Load policy when given so path/parse errors surface
 		var pol policy.Policy
 		havePolicy := opts.PolicyFile != ""
@@ -163,7 +167,13 @@ func main() {
 				fmt.Fprintf(os.Stderr, "err: parse policy: %v\n", err)
 				os.Exit(1)
 			}
+			if rules := policy.DiffOnlyRules(pol); len(rules) > 0 {
+				fmt.Fprintf(os.Stderr, "warning: diff-only policy rules ignored: %s\n", strings.Join(rules, ", "))
+			}
 		}
+
+		p := pager.Start(opts.NoPager) // after policy errors, which exit
+		defer p.Stop()
 
 		// Evaluate on --compliance, or when policy has score thresholds (so
 		// they can't be skipped by omitting the flag). Shown only on --compliance.
@@ -185,12 +195,14 @@ func main() {
 				Info       sbom.SBOMInfo        `json:"info"`
 				Findings   analysis.KeyFindings `json:"findings"`
 				Stats      analysis.Stats       `json:"stats"`
+				Violations []policy.Violation   `json:"violations,omitempty"`
 				Compliance *compliance.Report   `json:"compliance,omitempty"`
 				Warnings   []cli.ParseWarning   `json:"warnings,omitempty"`
 			}{
 				Info:       sbomInfo,
 				Findings:   findings,
 				Stats:      stats,
+				Violations: complianceViolations,
 				Compliance: complianceReport,
 				Warnings:   parseOpts.Warnings,
 			}
@@ -223,6 +235,7 @@ func main() {
 			}
 			output.PrintViolationsTo(w, complianceViolations)
 			if policy.HasErrors(complianceViolations) {
+				p.Stop() // os.Exit skips defer; stop pager first
 				os.Exit(1)
 			}
 		}
@@ -256,7 +269,7 @@ func main() {
 	comps2 = sbom.NormalizeComponents(comps2)
 
 	overview := analysis.ComputeDiffOverview(file1, file2, comps1, comps2, info1, info2)
-	result := analysis.DiffSBOMs(comps1, comps2, info1.Files, info2.Files)
+	result := analysis.DiffSBOMsWithRoots(comps1, comps2, info1.Files, info2.Files, info1.Root, info2.Root)
 	result.SourceChange = analysis.SourceChangeOf(info1, info2)
 	result.OSChange = analysis.OSChangeOf(info1, info2)
 	analysis.ComputePackageSamples(&result)
@@ -355,7 +368,7 @@ func main() {
 		cli.PrintWarningsTo(os.Stderr, parseOpts.Warnings)
 
 	case "patch":
-		patch := output.GenerateJSONPatch(result)
+		patch := output.GenerateJSONPatch(result, comps1, comps2)
 		out, err := json.MarshalIndent(patch, "", "  ")
 		if err != nil {
 			p.Stop()
@@ -390,7 +403,9 @@ func main() {
 func parseFileWithOptionsAndInfo(path string, opts *cli.ParseOptions) ([]sbom.Component, sbom.SBOMInfo, error) {
 	comps, info, err := parseInputWithInfo(path)
 	if err != nil {
-		if opts.Strict {
+		// unreadable input: always fatal, never a warning
+		var readErr readInputError
+		if opts.Strict || errors.As(err, &readErr) {
 			return nil, sbom.SBOMInfo{}, err
 		}
 		opts.AddWarning(path, err.Error(), "")
@@ -403,11 +418,23 @@ func parseFileWithOptionsAndInfo(path string, opts *cli.ParseOptions) ([]sbom.Co
 	return comps, info, nil
 }
 
+// readInputError: read failed, not parse
+type readInputError struct{ error }
+
+func (e readInputError) Unwrap() error { return e.error }
+
 func parseInputWithInfo(path string) ([]sbom.Component, sbom.SBOMInfo, error) {
+	var data []byte
+	var err error
 	if path == "-" {
-		return sbom.ParseReaderWithInfo(os.Stdin)
+		data, err = io.ReadAll(os.Stdin)
+	} else {
+		data, err = os.ReadFile(path)
 	}
-	return sbom.ParseFileWithInfo(path)
+	if err != nil {
+		return nil, sbom.SBOMInfo{}, readInputError{err}
+	}
+	return sbom.ParseDataWithInfo(data)
 }
 
 func validateOutputFormat(format string, singleSBOM bool) error {

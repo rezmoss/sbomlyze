@@ -240,14 +240,14 @@ Options:
   -web, --web         Start web UI server
   --port <port>       Web server port (default 8080)
   --json              Output in JSON format (shortcut for --format json)
-  --format <format>   Output format: text, json, sarif, junit, markdown, html, patch
+  -f, --format <fmt>  Output format: text, json, sarif, junit, markdown (md), html, patch
   --compliance        Show NTIA/CISA/BSI compliance scoring
   --policy <file>     Policy file for CI checks
   --strict            Fail on parse warnings
-  --tolerant          Continue on parse warnings (default)
+  --tolerant          Continue on parse warnings (default); unreadable files still fail
   --no-pager          Disable automatic paging of output
   --to <format>       Target format for convert: cyclonedx (cdx), spdx, syft
-  -o, --output <file> Output file for convert (default: stdout)
+  -o, --output <file> Output file for convert (default or -: stdout)
   --version, -v       Show version information
   --help, -h          Show this help message
 ```
@@ -313,7 +313,7 @@ sbomlyze automatically generates insights about your SBOM. For single-file analy
 | Finding | Description |
 |---------|-------------|
 | **OS/distro detection** | Identifies the operating system or distro from the SBOM metadata |
-| **Dominant ecosystem** | Reports when one package type dominates (>60% of all packages) |
+| **Dominant ecosystem** | Reports when one package type makes up 60% or more of all packages |
 | **Filesystem footprint** | Number of tracked files on the filesystem |
 | **Relationship density** | Counts of containment and dependency-of relationships |
 | **Location hotspots** | Top directories where components are found |
@@ -339,10 +339,17 @@ Licenses are automatically categorized into:
 
 | Category | Examples |
 |----------|----------|
-| **Copyleft** | GPL, LGPL, AGPL, MPL, EPL, CDDL |
-| **Permissive** | MIT, BSD, Apache, ISC, Zlib, Unlicense |
-| **Public Domain** | Public Domain dedications |
+| **Copyleft** | GPL, LGPL, AGPL, MPL, EPL, CDDL, EUPL, OSL, Sleepycat, GFDL |
+| **Permissive** | MIT, BSD, Apache, ISC, Zlib, BSL-1.0, PSF-2.0, CC0-1.0, Unlicense |
+| **Public Domain** | Names that say public domain (`public-domain`, `PD`) |
 | **Unknown** | Unrecognized or missing licenses |
+
+SPDX identifiers use the [Blue Oak Council](https://blueoakcouncil.org/list)
+permissive and copyleft lists. Other names, such as Debian's `GPL-2+` or
+`BSD-3-clause-Regents`, are matched on whole words. In an SPDX expression,
+`AND` takes the most restrictive term and `OR` the least restrictive one,
+since the licensee may choose (`BSD-3-Clause OR GPL-2.0-or-later` is
+permissive). Separate license entries on one component all apply.
 
 ### Convert Mode
 
@@ -363,13 +370,45 @@ sbomlyze convert spdx-output.json --to syft -o converted.json
 
 | Format | `--to` value | Output |
 |--------|-------------|--------|
-| CycloneDX 1.5 | `cyclonedx` or `cdx` | CycloneDX JSON with metadata, dependencies, and properties |
-| SPDX 2.3 | `spdx` | SPDX JSON with packages, relationships, and external references |
-| Syft | `syft` | Syft JSON with artifacts, relationships, source, and distro info |
+| CycloneDX 1.6 | `cyclonedx` or `cdx` | CycloneDX JSON with metadata, dependencies, properties and the file inventory as `file` components |
+| SPDX 2.3 | `spdx` | SPDX JSON with packages, files, relationships and external references |
+| Syft | `syft` | Syft JSON (schema 16.0.16) with artifacts, files, relationships, source and distro info |
+
+Every output validates against its format's official JSON schema, and SPDX
+output passes the SPDX project's `pyspdxtools` validator.
 
 #### What's Preserved
 
-Conversion preserves component names, versions, PURLs, CPEs, licenses, hashes, supplier info, and dependency relationships. Format-specific fields (e.g., Syft language, foundBy, locations) are carried through CycloneDX properties when converting to CDX.
+Diffing an SBOM against its conversion reports no added, removed, changed or
+moved package, no file content or owned-file change and no source change, in
+any direction. The one exception is SPDX output, which leaves out files that
+have no SHA1 (they show as removed files). In detail:
+
+- **All targets**: names, versions, PURLs, CPEs, licenses, suppliers (not Syft,
+  see below), dependency relationships, locations (the one a package is matched
+  at stays primary; SPDX also keeps exact paths in `sbomlyze:location:`
+  annotations), the file inventory, the scanned source (name, version, type)
+  and the distro. CycloneDX and SPDX also list the source
+  SBOM's generator as a second tool; Syft has one descriptor (sbomlyze).
+- **Licenses**: SPDX License List ids are written as ids. Other names become
+  `LicenseRef-` ids, defined in SPDX `hasExtractedLicensingInfos`. CycloneDX
+  gets a list of `license` objects, or a single SPDX `expression` when a
+  compound expression is involved (CycloneDX allows one form or the other).
+- **Hashes**: only algorithms and values the target accepts (CycloneDX
+  `hash-alg` with hex content, SPDX checksum algorithms). The Go module `h1`
+  and Cargo checksums are kept as CycloneDX properties and Syft metadata.
+- **Files**: SPDX requires a SHA1 for every file, so SPDX output leaves out
+  files without one. CycloneDX does not record which package owns a file.
+- **Syft target**: package hashes and suppliers live in Syft's type-specific
+  metadata and are not written, except the Go `h1` and Cargo checksums. Syft
+  JSON cannot say which packages the scanned source depends on directly, so
+  dependency depth in it counts from the packages nothing depends on.
+- **Dependency depth root**: the described component's direct dependencies
+  (see [Dependency Graph Diff](#dependency-graph-diff)) are kept in CycloneDX
+  and SPDX output.
+- Format-specific fields (Syft language, foundBy, extra CPEs, locations) are
+  carried through CycloneDX properties and read back when the CycloneDX file
+  is analyzed.
 
 ### Diff Mode (Two Files)
 
@@ -476,7 +515,18 @@ sbomlyze image.json --compliance --json
 |-----------|--------|----------------------|
 | **NTIA Minimum Elements** (2021) | 7 | name, version, supplier, unique IDs (PURL/CPE), dependency relationships, SBOM author, timestamp |
 | **CISA 2026 Minimum Elements** (v2.1, July 2026) | 17 | component producer, license, hex **component hash** with a NIST-approved algorithm, plus SBOM author signature, data format name/version, generation context (CycloneDX `metadata.lifecycles`), tool name/version, SBOM version, and an RFC 9557 timestamp. An explicit "unknown" producer or license (SPDX `NOASSERTION`/`NONE`, CycloneDX `unknown`) counts, as the guidance asks |
-| **BSI TR-03183-2** (v2.1.0, 2025) | 9 | requires component creator contact, **SHA-512 hash**, SPDX-format licenses, and SBOM creator contact |
+| **BSI TR-03183-2** (v2.1.0, 2025) | 10 | requires **CycloneDX 1.6+ or SPDX 3.0.1+** (§4), component creator contact, **SHA-512 hash** (component or `distribution` external-reference hash), SPDX-format licenses, and SBOM creator contact |
+
+The SBOM author is read from SPDX `creationInfo.creators` (Person or
+Organization) and CycloneDX `metadata.authors`, then `metadata.manufacturer`
+("the organization that created the BOM"). CycloneDX `metadata.supplier`
+describes the supplier of the component, not the SBOM's creator, so it does not
+count. BSI's component creator (§3.2.9: the creator or author, not the vendor
+or supplier) is read from CycloneDX `manufacturer`, `authors`, `author` or
+`publisher` (where Syft writes the package maintainer), SPDX `originator`, and
+Syft's package `maintainer`. A contact in a supplier field never satisfies it.
+BSI custom license ids must be namespaced (`LicenseRef-<entity>-...` or
+`LicenseRef-scancode-...`, §6.1).
 
 ### Score Presentation
 
@@ -522,6 +572,12 @@ sbomlyze goes beyond simple component list diffs to analyze the full dependency 
 | **Path tracking** | Shows exactly how each new transitive dep is reached |
 | **Depth tracking** | How many hops away each new dep is from your code |
 | **Risk summary** | Depth 3+ deps flagged as higher risk |
+
+Depth counts hops from the component the SBOM describes when the SBOM declares
+that component's direct dependencies (a CycloneDX `dependencies` entry for
+`metadata.component`, or SPDX `DEPENDS_ON` from the described package), so its
+direct dependencies are depth 1. Otherwise (Syft does not declare them) depth
+counts from the packages nothing else depends on.
 
 ### Why Depth Matters
 
@@ -650,7 +706,7 @@ Version direction and level come from the ecosystem's own rules:
 
 The ecosystem comes from the PURL type; for components without a PURL (e.g. Syft's Rust workspace crates, which carry only a CPE) it falls back to Syft's package type, the CPE `target_sw` field (`rust`, `node.js`, …), then the lockfile name (`Cargo.lock`, `go.mod`, …).
 
-Each comparator is tested against the ecosystem's real tool (`dpkg --compare-versions`, `rpm.labelCompare`, `vercmp`, `apk version -t`, `Gem::Version`, Maven) on about 12,000 version pairs from real images. Other ecosystems (`pkg:generic`, …) and unparseable versions (`release/v1`) report direction `unknown`, never a guessed downgrade. `level` is `major`, `minor` or `patch` from the first three numbers, `prerelease` when only a pre-release or pseudo-version part changed, and `revision` when only the packaging revision changed (deb `-9`→`-10`, rpm release, apk `-r0`→`-r1`, pacman pkgrel).
+Each comparator is tested against the ecosystem's real tool (`dpkg --compare-versions`, `rpm.labelCompare`, `vercmp`, `apk version -t`, `Gem::Version`, Maven) on about 12,000 version pairs from real images. Other ecosystems (`pkg:generic`, …) and unparseable versions (`release/v1`) report direction `unknown`, never a guessed downgrade. `level` is `major`, `minor` or `patch` from the first three numbers, `prerelease` when only a pre-release or pseudo-version part changed, and `revision` when only the packaging revision changed (deb `-9`→`-10`, rpm release, apk `-r0`→`-r1`, pacman pkgrel, or Debian's `+debXuY` stable-update suffix, `12.4+deb12u4`→`12.4+deb12u15`).
 
 ### Owned File Drift (same version, files changed)
 
@@ -787,7 +843,7 @@ sbomlyze sbom.json -i
 |-----|---------|--------|
 | `j` | Detail view | View raw component JSON with syntax highlighting |
 | `d` | JSON view | Switch back to detail view |
-| `Enter` | JSON view | Export component JSON to file |
+| `Enter` | JSON view | Export component JSON to a file (an existing file is never overwritten) |
 | `?` | Any view | Show help with all keybindings |
 
 ### Component Detail View
@@ -946,10 +1002,16 @@ sbomlyze before.json after.json --format patch > changes.json
 Generates a [SARIF 2.1.0](https://sarifweb.azurewebsites.net/) report suitable for GitHub Code Scanning. Detected rules include:
 
 - `integrity-drift` (error): hash changed without version change
+- `owned-file-drift` (error, or note when only config files changed): files owned by a package changed without a version change
 - `deep-dependency` (warning): new dependency at depth 3+
 - `new-component` / `removed-component` (note): component additions/removals
 - `version-change` (note): component version updates
 - `policy-violation` (error/warning): policy rule violations
+
+Each result points at the second SBOM. A relative path is written as a
+percent-encoded URI relative to `%SRCROOT%`, an absolute path as a `file://`
+URI (GitHub makes it relative to the checkout). Input from standard input has
+no file location.
 
 #### JUnit Format
 
@@ -974,7 +1036,29 @@ Generates a single self-contained HTML file (inline CSS and JavaScript, no exter
 
 #### Patch Format
 
-Generates an array of RFC 6902 JSON Patch operations (`add`, `remove`, `replace`) representing the diff.
+Generates an array of [RFC 6902](https://www.rfc-editor.org/rfc/rfc6902) JSON
+Patch operations (`add`, `remove`, `replace`, `move`). Applied to the *before*
+patch document, they produce the *after* one for every component and file the
+diff reports. The document is:
+
+```json
+{
+  "components": {"<id>@<version>[@<location>]": {"...": "component as in --json"}},
+  "files":      {"<path>": {"hashes": {"SHA-256": "..."}}}
+}
+```
+
+- Member names are [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) escaped
+  in paths (`/` → `~1`, `~` → `~0`), so `pkg:npm/lodash@4.17.21@/package-lock.json`
+  is addressed as `/components/pkg:npm~1lodash@4.17.21@~1package-lock.json`.
+- A version change is a `move` to the new key followed by member operations
+  (`version`, `purl`, ...). A component whose metadata changed in place gets
+  member operations only. `add`, `remove` and `replace` follow RFC 6902 member
+  existence rules.
+- Several occurrences with the same key (an npm lockfile listing nested copies
+  of one version) form a JSON array sorted by their JSON, replaced as a whole.
+- Extra or lost copies of a file listed several times (all-layers scans) are
+  not representable and are left out.
 
 ### `--json`
 
@@ -1034,13 +1118,15 @@ Fail immediately on any parse error.
 
 ```bash
 sbomlyze broken.json --strict
-# Error parsing broken.json: unknown SBOM format
-# exit status 1
+# err: parse broken.json: unknown SBOM format
+# (exit code 1)
 ```
 
 ### `--tolerant` (default)
 
-Continue processing on errors, collect warnings.
+Continue past content that cannot be parsed and report it as a warning. A
+file that cannot be read (missing path, permission denied) is always an error,
+so a mistyped path never turns into an empty SBOM and a passing diff.
 
 ```bash
 sbomlyze broken.json --tolerant
@@ -1074,7 +1160,7 @@ Create policies to enforce rules in CI/CD pipelines. sbomlyze exits with code 1 
   "max_added": 10,
   "max_removed": 5,
   "max_changed": 100,
-  "deny_licenses": ["GPL-3.0", "AGPL-3.0"],
+  "deny_licenses": ["GPL-3.0-only", "GPL-3.0-or-later", "AGPL-3.0-only", "AGPL-3.0-or-later"],
   "require_licenses": true,
   "deny_duplicates": true,
   "deny_integrity_drift": true,
@@ -1095,7 +1181,7 @@ Create policies to enforce rules in CI/CD pipelines. sbomlyze exits with code 1 
 | `max_added` | int | Maximum new components allowed (0 = unlimited) |
 | `max_removed` | int | Maximum removed components allowed (0 = unlimited) |
 | `max_changed` | int | Maximum changed components allowed (0 = unlimited) |
-| `deny_licenses` | []string | Forbidden license identifiers. Checked on added packages and on licenses newly appearing on changed packages, including inside `AND`/`OR` expressions; case and `LicenseRef-` prefix are ignored |
+| `deny_licenses` | []string | Forbidden license identifiers. Checked on added packages and on licenses newly appearing on changed packages, including inside `AND`/`OR` expressions; case and `LicenseRef-` prefix are ignored. Deprecated SPDX ids are read as their replacement (`GPL-3.0` = `GPL-3.0-only`, `GPL-2.0+` = `GPL-2.0-or-later`); `-only` and `-or-later` are different licenses, so list both to block a license version |
 | `require_licenses` | bool | Require all *added* components to have licenses (only checks newly added components in diff mode) |
 | `deny_duplicates` | bool | Fail if duplicate packages exist in result |
 | `deny_downgrades` | bool | Fail if a package version went down, by its ecosystem's own ordering |
@@ -1112,7 +1198,9 @@ Create policies to enforce rules in CI/CD pipelines. sbomlyze exits with code 1 
 
 > Setting any `min_*_score` threshold automatically triggers compliance evaluation, even without the `--compliance` flag.
 >
-> Unknown keys are an error, so a misspelled rule never passes silently.
+> Unknown keys are an error, so a misspelled rule never passes silently. So are negative limits and scores outside 0-100.
+>
+> A single SBOM is checked only against the `min_*` score thresholds; the other rules compare two SBOMs, and sbomlyze prints a warning when a policy given for one SBOM sets them.
 
 ### Example: Strict Policy
 
@@ -1121,7 +1209,7 @@ Create policies to enforce rules in CI/CD pipelines. sbomlyze exits with code 1 
   "max_added": 5,
   "max_removed": 3,
   "max_changed": 20,
-  "deny_licenses": ["GPL-3.0", "AGPL-3.0", "SSPL-1.0"],
+  "deny_licenses": ["GPL-3.0-only", "GPL-3.0-or-later", "AGPL-3.0-only", "AGPL-3.0-or-later", "SSPL-1.0"],
   "require_licenses": true,
   "deny_duplicates": true,
   "deny_integrity_drift": true,
@@ -1157,7 +1245,7 @@ sbomlyze can convert between any of the three supported formats:
 
 ```bash
 sbomlyze convert input.json --to spdx          # any format → SPDX 2.3
-sbomlyze convert input.json --to cyclonedx     # any format → CycloneDX 1.5
+sbomlyze convert input.json --to cyclonedx     # any format → CycloneDX 1.6
 sbomlyze convert input.json --to syft          # any format → Syft JSON
 ```
 
@@ -1299,7 +1387,7 @@ sbomlyze nginx-125.json nginx-126.json
 # Check for GPL licenses in new dependencies
 cat > audit-policy.json << EOF
 {
-  "deny_licenses": ["GPL-2.0", "GPL-3.0", "LGPL-2.1", "LGPL-3.0"],
+  "deny_licenses": ["GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later", "LGPL-2.1-only", "LGPL-2.1-or-later", "LGPL-3.0-only", "LGPL-3.0-or-later"],
   "require_licenses": true
 }
 EOF

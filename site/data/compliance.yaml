@@ -10,4 +10,4 @@ frameworks:
   - standard: "BSI-TR-03183"
     year: "v2.1.0, 2025"
     name: "BSI TR-03183-2"
-    req: "Requires component creator contact, SHA-512 hash, SPDX-format licences, and SBOM creator contact."
+    req: "Requires CycloneDX 1.6+ or SPDX 3.0.1+, component creator contact, SHA-512 hash, SPDX-format licences, and SBOM creator contact."

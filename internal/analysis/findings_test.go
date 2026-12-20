@@ -65,7 +65,7 @@ func TestFileChangesSplitByOwner(t *testing.T) {
 	}
 	// no ownership data (CycloneDX): unchanged wording
 	f = detectFileChanges(DiffResult{FileChanges: []FileChange{{Path: "/go.mod"}}})
-	if len(f) != 1 || f[0].Message != "1 file entries changed content (not package integrity drift): /go.mod" {
+	if len(f) != 1 || f[0].Message != "1 file entry changed content (not package integrity drift): /go.mod" {
 		t.Errorf("got %+v", f)
 	}
 }
@@ -90,7 +90,7 @@ func TestSplitLicenseFinding(t *testing.T) {
 		{Name: "ok", Licenses: []string{"MIT AND Zlib"}},
 	}
 	f := detectSplitLicenses(comps)
-	if len(f) != 1 || !strings.Contains(f[0].Message, "1 packages list AND/OR/WITH as a license") || !strings.Contains(f[0].Message, "aom-libs") {
+	if len(f) != 1 || !strings.Contains(f[0].Message, "1 package lists AND/OR/WITH as a license") || !strings.Contains(f[0].Message, "aom-libs") {
 		t.Errorf("got %+v", f)
 	}
 }
@@ -100,7 +100,7 @@ func TestInventoryDeltaWording(t *testing.T) {
 		Before: SBOMSide{Stats: Stats{TotalComponents: 3}},
 		After:  SBOMSide{Stats: Stats{TotalComponents: 2}},
 	}
-	if f := detectInventoryDelta(ov); len(f) != 1 || f[0].Message != "Inventory: -1 components (-33.3%)" {
+	if f := detectInventoryDelta(ov); len(f) != 1 || f[0].Message != "Inventory: -1 component (-33.3%)" {
 		t.Errorf("got %+v", f)
 	}
 }

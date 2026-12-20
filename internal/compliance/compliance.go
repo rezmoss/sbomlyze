@@ -3,8 +3,10 @@
 package compliance
 
 import (
+	"cmp"
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -207,7 +209,7 @@ func evaluateCISA(comps []sbom.Component, info sbom.SBOMInfo) *FrameworkResult {
 }
 
 // --- BSI TR-03183-2 (v2.1.0, 2025) ---
-// §5.2.1: SBOM creator (email/URL), timestamp. §5.2.2: component creator,
+// §4: CycloneDX 1.6+ or SPDX 3.0.1+. §5.2.1: SBOM creator (email/URL), timestamp. §5.2.2: component creator,
 // name, version, deps w/ completeness, SPDX licences (§6.1), SHA-512 hash.
 // §5.2.4: CPE/PURL if they exist.
 // Not parsed, so unchecked: filename, exec/archive/structured props, dep
@@ -222,9 +224,9 @@ func evaluateBSI(comps []sbom.Component, info sbom.SBOMInfo) *FrameworkResult {
 
 	withName := countWith(comps, func(c sbom.Component) bool { return c.Name != "" })
 	withVersion := countWith(comps, func(c sbom.Component) bool { return c.Version != "" })
-	// §5.2.2 creator needs email/URL, not just a name
+	// BSI 5.2.2: creator email/URL, not supplier
 	withCreatorContact := countWith(comps, func(c sbom.Component) bool {
-		return hasContact(c.Supplier) || hasContact(c.SupplierContact)
+		return hasContact(c.CreatorContact)
 	})
 	withUniqueID := countWith(comps, hasLookupIdentifier)
 	withLicense := countWith(comps, hasValidSPDXLicenses)
@@ -233,7 +235,11 @@ func evaluateBSI(comps []sbom.Component, info sbom.SBOMInfo) *FrameworkResult {
 	// §5.2.1 needs creator email (or URL); a bare name/tool fails
 	hasCreatorContact := hasContact(info.SBOMAuthor) || hasContact(info.SBOMAuthorContact)
 
+	formatOK, formatDetail := bsiFormat(info)
 	checks := []CheckResult{
+		sbomCheckDetail("bsi-format", "SBOM Format",
+			"BSI TR-03183-2 §4 requires CycloneDX 1.6 or higher, or SPDX 3.0.1 or higher, in JSON or XML",
+			formatOK, formatDetail),
 		componentCheck("bsi-name", "Component Name",
 			"BSI TR-03183-2 §5.2.2 requires a component name (or the actual filename if unnamed)",
 			withName, total),
@@ -247,7 +253,7 @@ func evaluateBSI(comps []sbom.Component, info sbom.SBOMInfo) *FrameworkResult {
 			"BSI TR-03183-2 §5.2.4 requires identifiers such as CPE or PURL where they exist",
 			withUniqueID, total),
 		componentCheck("bsi-license", "Distribution Licences",
-			"BSI TR-03183-2 §5.2.2 requires distribution licences, expressed as SPDX identifiers per §6.1",
+			"BSI TR-03183-2 §5.2.2 requires distribution licences, expressed as SPDX identifiers per §6.1 (custom ids as LicenseRef-<entity>-... or LicenseRef-scancode-...)",
 			withLicense, total),
 		componentCheck("bsi-sha512", "SHA-512 Hash",
 			"BSI TR-03183-2 §5.2.2 requires a SHA-512 checksum of each deployable component",
@@ -264,6 +270,60 @@ func evaluateBSI(comps []sbom.Component, info sbom.SBOMInfo) *FrameworkResult {
 	}
 
 	return buildFrameworkResult(StandardBSI, checks)
+}
+
+// bsiFormat: BSI 4: CDX>=1.6, SPDX>=3.0.1
+func bsiFormat(info sbom.SBOMInfo) (bool, string) {
+	label := formatLabel(info)
+	var minimum []int
+	switch info.Format {
+	case "CycloneDX":
+		minimum = []int{1, 6}
+	case "SPDX":
+		minimum = []int{3, 0, 1}
+	default:
+		return false, label + " (needs CycloneDX 1.6+ or SPDX 3.0.1+)"
+	}
+	v, ok := parseVersion(strings.TrimPrefix(info.SpecVersion, "SPDX-"))
+	if !ok {
+		return false, label + " (unknown format version)"
+	}
+	if compareVersions(v, minimum) < 0 {
+		return false, label + " (needs CycloneDX 1.6+ or SPDX 3.0.1+)"
+	}
+	return true, label
+}
+
+func parseVersion(s string) ([]int, bool) {
+	if s == "" {
+		return nil, false
+	}
+	var out []int
+	for _, part := range strings.Split(s, ".") {
+		n, err := strconv.Atoi(part)
+		if err != nil || n < 0 {
+			return nil, false
+		}
+		out = append(out, n)
+	}
+	return out, true
+}
+
+// compareVersions: numeric, missing parts are 0
+func compareVersions(a, b []int) int {
+	for i := range max(len(a), len(b)) {
+		var x, y int
+		if i < len(a) {
+			x = a[i]
+		}
+		if i < len(b) {
+			y = b[i]
+		}
+		if x != y {
+			return cmp.Compare(x, y)
+		}
+	}
+	return 0
 }
 
 // --- Helpers ---
@@ -334,21 +394,53 @@ func hasLookupIdentifier(c sbom.Component) bool {
 	return c.PURL != "" || len(c.CPEs) > 0
 }
 
-// hasValidSPDXLicenses: all licences are valid SPDX exprs (§6.1).
-// NONE/NOASSERTION/free-text fail.
+// hasValidSPDXLicenses: valid SPDX, namespaced LicenseRefs
 func hasValidSPDXLicenses(c sbom.Component) bool {
-	if len(c.Licenses) == 0 || len(c.NonSPDXLicenses) > 0 {
+	lics := c.Licenses
+	if len(c.LicensesAsWritten) > 0 {
+		lics = c.LicensesAsWritten // the document's ids, before name resolution
+	}
+	if len(lics) == 0 || len(c.NonSPDXLicenses) > 0 {
 		return false
 	}
-	valid, _ := spdxexp.ValidateLicenses(c.Licenses)
-	return valid
+	if valid, _ := spdxexp.ValidateLicenses(lics); !valid {
+		return false
+	}
+	for _, l := range lics {
+		for _, w := range strings.Fields(strings.NewReplacer("(", " ", ")", " ").Replace(l)) {
+			if !bsiLicenseRef(w) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// bsiLicenseRef: BSI 6.1 needs LicenseRef-<ns>-<id>
+func bsiLicenseRef(word string) bool {
+	if _, ref, ok := strings.Cut(word, ":"); ok && strings.HasPrefix(word, "DocumentRef-") {
+		word = ref
+	}
+	rest, ok := strings.CutPrefix(word, "LicenseRef-")
+	if !ok {
+		return true
+	}
+	ns, id, ok := strings.Cut(rest, "-")
+	return ok && ns != "" && id != ""
+}
+
+// artifactHashes: comp + distribution hashes (BSI T9)
+func artifactHashes(c sbom.Component) []map[string]string {
+	return []map[string]string{c.Hashes, c.DistributionHashes}
 }
 
 // hasHashValue: a non-empty hash value, optionally limited to some algorithms
 func hasHashValue(c sbom.Component, algo func(string) bool) bool {
-	for a, v := range c.Hashes {
-		if strings.TrimSpace(v) != "" && (algo == nil || algo(a)) {
-			return true
+	for _, hashes := range artifactHashes(c) {
+		for a, v := range hashes {
+			if strings.TrimSpace(v) != "" && (algo == nil || algo(a)) {
+				return true
+			}
 		}
 	}
 	return false
@@ -358,9 +450,11 @@ var hexValue = regexp.MustCompile(`^[0-9A-Fa-f]+$`)
 
 // hasHexHash: a hex-encoded hash value (CISA 2026), optionally limited to some algorithms
 func hasHexHash(c sbom.Component, algo func(string) bool) bool {
-	for a, v := range c.Hashes {
-		if hexValue.MatchString(strings.TrimSpace(v)) && (algo == nil || algo(a)) {
-			return true
+	for _, hashes := range artifactHashes(c) {
+		for a, v := range hashes {
+			if hexValue.MatchString(strings.TrimSpace(v)) && (algo == nil || algo(a)) {
+				return true
+			}
 		}
 	}
 	return false

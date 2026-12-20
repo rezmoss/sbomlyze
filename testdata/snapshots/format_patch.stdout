@@ -1,7 +1,38 @@
 [
   {
+    "op": "remove",
+    "path": "/components/pkg:npm~1old-package@1.0.0"
+  },
+  {
+    "op": "move",
+    "from": "/components/pkg:npm~1lodash@4.17.20",
+    "path": "/components/pkg:npm~1lodash@4.17.21"
+  },
+  {
+    "op": "replace",
+    "path": "/components/pkg:npm~1lodash@4.17.21/bom-ref",
+    "value": "lodash@4.17.21"
+  },
+  {
+    "op": "replace",
+    "path": "/components/pkg:npm~1lodash@4.17.21/hashes",
+    "value": {
+      "SHA-256": "newsha256hash"
+    }
+  },
+  {
+    "op": "replace",
+    "path": "/components/pkg:npm~1lodash@4.17.21/purl",
+    "value": "pkg:npm/lodash@4.17.21"
+  },
+  {
+    "op": "replace",
+    "path": "/components/pkg:npm~1lodash@4.17.21/version",
+    "value": "4.17.21"
+  },
+  {
     "op": "add",
-    "path": "/components/0",
+    "path": "/components/pkg:npm~1new-package@2.0.0",
     "value": {
       "id": "pkg:npm/new-package",
       "name": "new-package",
@@ -12,22 +43,6 @@
       ],
       "bom-ref": "new-package@2.0.0",
       "type": "library"
-    }
-  },
-  {
-    "op": "remove",
-    "path": "/components/pkg:npm/old-package"
-  },
-  {
-    "op": "replace",
-    "path": "/components/pkg:npm/lodash/version",
-    "value": "4.17.21"
-  },
-  {
-    "op": "replace",
-    "path": "/components/pkg:npm/lodash/hashes",
-    "value": {
-      "SHA-256": "newsha256hash"
     }
   }
 ]

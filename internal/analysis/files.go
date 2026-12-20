@@ -26,6 +26,8 @@ type FileRef struct {
 	Path   string            `json:"path"`
 	Hashes map[string]string `json:"hashes,omitempty"`
 	Owners []string          `json:"owners,omitempty"` // name@version of owners
+	// Copy: extra/lost copy of multi-listed path
+	Copy bool `json:"-"`
 }
 
 // OwnedFileChange: one changed file of a pkg
@@ -226,10 +228,10 @@ func diffInventories(bi, ai *fileIndex, result *DiffResult, cov *FileCoverage) {
 			cov.AmbiguousPaths++
 			// content not comparable, but a lost/extra copy is
 			for n := ai.count[p]; n < bi.count[p]; n++ {
-				result.FilesRemoved = append(result.FilesRemoved, FileRef{Path: p, Owners: bi.owners[p]})
+				result.FilesRemoved = append(result.FilesRemoved, FileRef{Path: p, Owners: bi.owners[p], Copy: true})
 			}
 			for n := bi.count[p]; n < ai.count[p]; n++ {
-				result.FilesAdded = append(result.FilesAdded, FileRef{Path: p, Owners: ai.owners[p]})
+				result.FilesAdded = append(result.FilesAdded, FileRef{Path: p, Owners: ai.owners[p], Copy: true})
 			}
 			continue
 		}

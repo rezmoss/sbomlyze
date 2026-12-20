@@ -243,22 +243,22 @@ func PrintTextDiff(result analysis.DiffResult) {
 	if result.DriftSummary != nil {
 		fmt.Println("\n📊 Drift Summary:")
 		if result.DriftSummary.VersionDrift > 0 {
-			textsafe.Printf("  📦 Version drift:   %d components\n", result.DriftSummary.VersionDrift)
+			textsafe.Printf("  📦 Version drift:   %s\n", nouns(result.DriftSummary.VersionDrift, "component", "components"))
 		}
 		if result.DriftSummary.IntegrityDrift > 0 {
-			textsafe.Printf("  ⚠️  Integrity drift: %d components (hash changed without version change!)\n", result.DriftSummary.IntegrityDrift)
+			textsafe.Printf("  ⚠️  Integrity drift: %s (hash changed without version change!)\n", nouns(result.DriftSummary.IntegrityDrift, "component", "components"))
 		}
 		if result.DriftSummary.MetadataDrift > 0 {
-			textsafe.Printf("  📝 Metadata drift:  %d components\n", result.DriftSummary.MetadataDrift)
+			textsafe.Printf("  📝 Metadata drift:  %s\n", nouns(result.DriftSummary.MetadataDrift, "component", "components"))
 		}
 		if result.DriftSummary.UnknownDirection > 0 {
-			textsafe.Printf("  ❓ Unknown direction: %d version changes\n", result.DriftSummary.UnknownDirection)
+			textsafe.Printf("  ❓ Unknown direction: %s\n", nouns(result.DriftSummary.UnknownDirection, "version change", "version changes"))
 		}
 		if result.DriftSummary.FileChanges > 0 {
-			textsafe.Printf("  📄 File changes:    %d file entries (not package drift)\n", result.DriftSummary.FileChanges)
+			textsafe.Printf("  📄 File changes:    %s (not package drift)\n", nouns(result.DriftSummary.FileChanges, "file entry", "file entries"))
 		}
 		if result.DriftSummary.OwnedFileDrift > 0 {
-			textsafe.Printf("  ⚠️  Owned file drift: %d packages (%d files changed without a version change)\n", result.DriftSummary.OwnedFileDrift, result.DriftSummary.OwnedFilesChanged)
+			textsafe.Printf("  ⚠️  Owned file drift: %s (%s changed without a version change)\n", nouns(result.DriftSummary.OwnedFileDrift, "package", "packages"), nouns(result.DriftSummary.OwnedFilesChanged, "file", "files"))
 		}
 	}
 
@@ -291,7 +291,7 @@ func PrintTextDiff(result analysis.DiffResult) {
 	}
 
 	if len(result.OwnedFileDrift) > 0 {
-		textsafe.Printf("\n⚠️  Owned file drift (%d packages, same version, files changed):\n", len(result.OwnedFileDrift))
+		textsafe.Printf("\n⚠️  Owned file drift (%s, same version, files changed):\n", nouns(len(result.OwnedFileDrift), "package", "packages"))
 		for _, d := range result.OwnedFileDrift {
 			textsafe.Printf("  ! %s %s%s\n", d.Name, d.Version, atLocation(d.Location))
 			for _, f := range d.Files {
@@ -507,6 +507,14 @@ func PrintViolationsTo(w io.Writer, violations []policy.Violation) {
 		}
 	}
 	_, _ = fmt.Fprintln(w)
+}
+
+// nouns: "1 component", "2 components"
+func nouns(n int, one, many string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+	return fmt.Sprintf("%d %s", n, many)
 }
 
 func atLocation(loc string) string {

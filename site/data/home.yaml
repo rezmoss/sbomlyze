@@ -66,7 +66,7 @@ features:
     d: "Multiple versions of one package, name mismatches, and same-version hash conflicts."
   - num: "07"
     t: "Format conversion"
-    d: "Any input format to CycloneDX 1.5, SPDX 2.3, or Syft JSON, preserving PURLs, hashes, and relationships."
+    d: "Any input format to CycloneDX 1.6, SPDX 2.3, or Syft JSON, schema-valid and lossless for diffing: PURLs, licenses, hashes, files, and relationships."
   - num: "08"
     t: "Statistics mode"
     d: "One document in, auto-detected key findings out: ecosystem dominance, licence profile, coverage warnings."

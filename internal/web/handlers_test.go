@@ -594,3 +594,73 @@ func TestUploadPartialSyftReportsWarning(t *testing.T) {
 		t.Errorf("stats must keep the warning for the UI: %s", rr.Body.String())
 	}
 }
+
+func TestHandleUpload_StatsExcludeFileEntries(t *testing.T) {
+	resetState()
+	req, err := createMultipartRequest(webTestdataPath("real-cyclonedx-alpine.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rr := httptest.NewRecorder()
+	handleUpload(rr, req)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("upload: %d %s", rr.Code, rr.Body.String())
+	}
+	// 96 comps: 15 libs, 1 OS, 80 files
+	if got := state.Stats.TotalComponents; got != 15 {
+		t.Errorf("stats total = %d, want 15 packages", got)
+	}
+	if state.Stats.ByType["file"] != 0 || state.Stats.WithHashes != 0 {
+		t.Errorf("file entries counted: by_type=%v with_hashes=%d", state.Stats.ByType, state.Stats.WithHashes)
+	}
+}
+
+// SPDX upload keeps info, files, ownership
+func TestHandleUpload_SPDXInfoAndFiles(t *testing.T) {
+	resetState()
+	req, err := createMultipartRequest(webTestdataPath("real-spdx-alpine.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rr := httptest.NewRecorder()
+	handleUpload(rr, req)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("upload: %d %s", rr.Code, rr.Body.String())
+	}
+	if state.Info.Format != "SPDX" || state.Info.SpecVersion == "" {
+		t.Errorf("info = %+v, want SPDX metadata", state.Info)
+	}
+	var resp struct {
+		Components int `json:"components"`
+		FilesCount int `json:"filesCount"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &resp); err != nil {
+		t.Fatal(err)
+	}
+	if resp.Components != state.Stats.TotalComponents {
+		t.Errorf("components = %d, stats = %d", resp.Components, state.Stats.TotalComponents)
+	}
+	if n := len(state.Info.Files); n != 80 || resp.FilesCount < n {
+		t.Errorf("filesCount=%d, SPDX files=%d, want 80", resp.FilesCount, n)
+	}
+	owned := 0
+	for _, f := range state.FileIndex.Files {
+		owned += len(f.ContainedBy)
+	}
+	if owned == 0 {
+		t.Error("no file ownership from SPDX CONTAINS relationships")
+	}
+}
+
+// owned+located file counts once; layers indexed
+func TestFileIndexOwnedAndLocatedFileCountsOnce(t *testing.T) {
+	comps := []sbom.Component{{ID: "a", Name: "a", Locations: []string{"/usr/lib/a.so"}, OwnedFiles: []string{"/usr/lib/a.so"}}}
+	inv := []sbom.FileEntry{{Path: "/usr/lib/a.so", Layer: "sha256:l1"}}
+	idx := buildFileIndexFromLocations(comps, buildCompIndex(comps), inv)
+	if got := len(idx.CompToFiles[0]); got != 1 {
+		t.Errorf("component files = %d, want 1", got)
+	}
+	if len(idx.Layers) != 1 || len(idx.LayerToFiles["sha256:l1"]) != 1 {
+		t.Errorf("layers = %+v, layer files = %v", idx.Layers, idx.LayerToFiles)
+	}
+}

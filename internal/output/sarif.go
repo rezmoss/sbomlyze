@@ -3,6 +3,9 @@ package output
 import (
 	"crypto/sha256"
 	"fmt"
+	"net/url"
+	"path"
+	"path/filepath"
 	"strings"
 
 	"github.com/rezmoss/sbomlyze/internal/analysis"
@@ -37,7 +40,7 @@ type SARIFRule struct {
 	ID               string           `json:"id"`
 	Name             string           `json:"name"`
 	ShortDescription SARIFMessage     `json:"shortDescription"`
-	FullDescription  SARIFMessage     `json:"fullDescription,omitempty"`
+	FullDescription  *SARIFMessage    `json:"fullDescription,omitempty"`
 	DefaultConfig    SARIFRuleConfig  `json:"defaultConfiguration,omitempty"`
 	Help             *SARIFMessage    `json:"help,omitempty"`
 	Properties       *SARIFProperties `json:"properties,omitempty"`
@@ -72,7 +75,23 @@ type SARIFPhysicalLocation struct {
 }
 
 type SARIFArtifactLocation struct {
-	URI string `json:"uri"`
+	URI       string `json:"uri"`
+	URIBaseID string `json:"uriBaseId,omitempty"`
+}
+
+// sarifArtifactLocation: rel URI+%SRCROOT%, abs file://
+func sarifArtifactLocation(p string) SARIFArtifactLocation {
+	abs := filepath.IsAbs(p)
+	p = path.Clean(filepath.ToSlash(p)) // ".//a.json" -> "a.json"
+	if abs || strings.HasPrefix(p, "/") {
+		if !strings.HasPrefix(p, "/") {
+			p = "/" + p // Windows drive letter: file:///C:/...
+		}
+		return SARIFArtifactLocation{URI: (&url.URL{Scheme: "file", Path: p}).String()}
+	}
+	// url.URL encodes, adds ./ for colon
+	u := (&url.URL{Path: p}).String()
+	return SARIFArtifactLocation{URI: u, URIBaseID: "%SRCROOT%"}
 }
 
 // sarifFingerprint gives GitHub a stable identity for one logical finding.
@@ -121,6 +140,8 @@ func SARIFRules() []SARIFRule {
 			ID:               "integrity-drift",
 			Name:             "Integrity Drift Detected",
 			ShortDescription: SARIFMessage{Text: "Package digest changed without a version change"},
+			FullDescription:  &SARIFMessage{Text: "A package kept its identity, version and location but a digest of the same kind changed. This can mean the package was replaced, rebuilt without a version bump, or built in a different environment."},
+			Help:             &SARIFMessage{Text: "Compare the package artifact with a trusted copy and confirm the rebuild was intended before accepting the change. See https://github.com/rezmoss/sbomlyze#integrity-drift-security-signal"},
 			DefaultConfig:    SARIFRuleConfig{Level: "error"},
 			Properties:       &SARIFProperties{Tags: []string{"security", "supply-chain"}},
 		},
@@ -128,6 +149,8 @@ func SARIFRules() []SARIFRule {
 			ID:               "owned-file-drift",
 			Name:             "Owned File Drift Detected",
 			ShortDescription: SARIFMessage{Text: "Files owned by a package changed without a version change"},
+			FullDescription:  &SARIFMessage{Text: "A package kept its version while files it owns (per Syft or SPDX file data) were modified, added or removed."},
+			Help:             &SARIFMessage{Text: "Check whether the files were edited after installation or the package was rebuilt without a version bump. See https://github.com/rezmoss/sbomlyze#owned-file-drift-same-version-files-changed"},
 			DefaultConfig:    SARIFRuleConfig{Level: "error"},
 			Properties:       &SARIFProperties{Tags: []string{"security", "supply-chain"}},
 		},
@@ -135,24 +158,32 @@ func SARIFRules() []SARIFRule {
 			ID:               "new-component",
 			Name:             "New Component Added",
 			ShortDescription: SARIFMessage{Text: "A new component was added to the SBOM"},
+			FullDescription:  &SARIFMessage{Text: "A component is present in the new SBOM but not in the baseline."},
+			Help:             &SARIFMessage{Text: "Confirm the new component is expected and acceptable for license and supply-chain policy."},
 			DefaultConfig:    SARIFRuleConfig{Level: "note"},
 		},
 		{
 			ID:               "removed-component",
 			Name:             "Component Removed",
 			ShortDescription: SARIFMessage{Text: "A component was removed from the SBOM"},
+			FullDescription:  &SARIFMessage{Text: "A component in the baseline SBOM is absent from the new SBOM."},
+			Help:             &SARIFMessage{Text: "Confirm the removal is intended; an unexpected removal can mean the generator missed it."},
 			DefaultConfig:    SARIFRuleConfig{Level: "note"},
 		},
 		{
 			ID:               "version-change",
 			Name:             "Version Changed",
 			ShortDescription: SARIFMessage{Text: "Component version was updated"},
+			FullDescription:  &SARIFMessage{Text: "A component's version differs between the baseline and the new SBOM. The direction (upgrade, downgrade or unknown) follows the ecosystem's own version ordering."},
+			Help:             &SARIFMessage{Text: "Review downgrades and unknown-direction changes; upgrades are usually routine."},
 			DefaultConfig:    SARIFRuleConfig{Level: "note"},
 		},
 		{
 			ID:               "deep-dependency",
 			Name:             "Deep Transitive Dependency",
 			ShortDescription: SARIFMessage{Text: "New dependency introduced at depth 3 or greater"},
+			FullDescription:  &SARIFMessage{Text: "A dependency reachable only through three or more hops appeared in the dependency graph."},
+			Help:             &SARIFMessage{Text: "Deep transitive dependencies are harder to audit; review how it is pulled in (the result lists the path)."},
 			DefaultConfig:    SARIFRuleConfig{Level: "warning"},
 			Properties:       &SARIFProperties{Tags: []string{"security", "supply-chain"}},
 		},
@@ -160,6 +191,8 @@ func SARIFRules() []SARIFRule {
 			ID:               "policy-violation",
 			Name:             "Policy Violation",
 			ShortDescription: SARIFMessage{Text: "SBOM policy rule was violated"},
+			FullDescription:  &SARIFMessage{Text: "A rule in the sbomlyze policy file failed."},
+			Help:             &SARIFMessage{Text: "The message names the rule; see https://github.com/rezmoss/sbomlyze#policy-engine for each rule."},
 			DefaultConfig:    SARIFRuleConfig{Level: "error"},
 		},
 	}
@@ -168,6 +201,14 @@ func SARIFRules() []SARIFRule {
 // GenerateSARIF creates a SARIF report.
 func GenerateSARIF(result analysis.DiffResult, violations []policy.Violation, sbomFile string) SARIFReport {
 	rules := SARIFRules()
+	artifact := sarifArtifactLocation(sbomFile)
+	// stdin: no file location
+	locations := func() []SARIFLocation {
+		if sbomFile == "-" || sbomFile == "" {
+			return nil
+		}
+		return []SARIFLocation{{PhysicalLocation: SARIFPhysicalLocation{ArtifactLocation: artifact}}}
+	}
 
 	results := []SARIFResult{} // empty run is [], not null
 
@@ -178,11 +219,7 @@ func GenerateSARIF(result analysis.DiffResult, violations []policy.Violation, sb
 				Level:               "error",
 				Message:             SARIFMessage{Text: fmt.Sprintf("Component %s%s has hash change without version change (potential supply chain attack)", changed.Name, atLocation(changed.Location))},
 				PartialFingerprints: sarifFingerprint("integrity-drift", changedIdentity(changed)),
-				Locations: []SARIFLocation{{
-					PhysicalLocation: SARIFPhysicalLocation{
-						ArtifactLocation: SARIFArtifactLocation{URI: sbomFile},
-					},
-				}},
+				Locations:           locations(),
 			})
 		}
 	}
@@ -201,11 +238,7 @@ func GenerateSARIF(result analysis.DiffResult, violations []policy.Violation, sb
 			Level:               level,
 			Message:             SARIFMessage{Text: fmt.Sprintf("Package %s %s changed owned files without a version change: %s", d.Name, d.Version, strings.Join(paths, ", "))},
 			PartialFingerprints: sarifFingerprint("owned-file-drift", d.ID+"\x00"+d.Version+"\x00"+d.Location),
-			Locations: []SARIFLocation{{
-				PhysicalLocation: SARIFPhysicalLocation{
-					ArtifactLocation: SARIFArtifactLocation{URI: sbomFile},
-				},
-			}},
+			Locations:           locations(),
 		})
 	}
 
@@ -217,11 +250,7 @@ func GenerateSARIF(result analysis.DiffResult, violations []policy.Violation, sb
 					Level:               "warning",
 					Message:             SARIFMessage{Text: fmt.Sprintf("New transitive dependency %s at depth %d", td.Target, td.Depth)},
 					PartialFingerprints: sarifFingerprint("deep-dependency", td.Target),
-					Locations: []SARIFLocation{{
-						PhysicalLocation: SARIFPhysicalLocation{
-							ArtifactLocation: SARIFArtifactLocation{URI: sbomFile},
-						},
-					}},
+					Locations:           locations(),
 				})
 			}
 		}
@@ -233,11 +262,7 @@ func GenerateSARIF(result analysis.DiffResult, violations []policy.Violation, sb
 			Level:               "note",
 			Message:             SARIFMessage{Text: fmt.Sprintf("New component added: %s %s", added.Name, added.Version)},
 			PartialFingerprints: sarifFingerprint("new-component", componentIdentity(added)),
-			Locations: []SARIFLocation{{
-				PhysicalLocation: SARIFPhysicalLocation{
-					ArtifactLocation: SARIFArtifactLocation{URI: sbomFile},
-				},
-			}},
+			Locations:           locations(),
 		})
 	}
 
@@ -247,11 +272,7 @@ func GenerateSARIF(result analysis.DiffResult, violations []policy.Violation, sb
 			Level:               "note",
 			Message:             SARIFMessage{Text: fmt.Sprintf("Component removed: %s %s", removed.Name, removed.Version)},
 			PartialFingerprints: sarifFingerprint("removed-component", componentIdentity(removed)),
-			Locations: []SARIFLocation{{
-				PhysicalLocation: SARIFPhysicalLocation{
-					ArtifactLocation: SARIFArtifactLocation{URI: sbomFile},
-				},
-			}},
+			Locations:           locations(),
 		})
 	}
 
@@ -262,11 +283,7 @@ func GenerateSARIF(result analysis.DiffResult, violations []policy.Violation, sb
 				Level:               "note",
 				Message:             SARIFMessage{Text: versionChangeMessage(changed)},
 				PartialFingerprints: sarifFingerprint("version-change", changedIdentity(changed)),
-				Locations: []SARIFLocation{{
-					PhysicalLocation: SARIFPhysicalLocation{
-						ArtifactLocation: SARIFArtifactLocation{URI: sbomFile},
-					},
-				}},
+				Locations:           locations(),
 			})
 		}
 	}
@@ -281,16 +298,13 @@ func GenerateSARIF(result analysis.DiffResult, violations []policy.Violation, sb
 			Level:               level,
 			Message:             SARIFMessage{Text: fmt.Sprintf("[%s] %s", v.Rule, v.Message)},
 			PartialFingerprints: sarifFingerprint("policy-violation", v.Rule+"\x00"+v.Message),
-			Locations: []SARIFLocation{{
-				PhysicalLocation: SARIFPhysicalLocation{
-					ArtifactLocation: SARIFArtifactLocation{URI: sbomFile},
-				},
-			}},
+			Locations:           locations(),
 		})
 	}
 
 	return SARIFReport{
-		Schema:  "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
+		// 3.13.3: URI must serve 2.1.0 schema
+		Schema:  "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
 		Version: "2.1.0",
 		Runs: []SARIFRun{{
 			Tool: SARIFTool{
