@@ -79,6 +79,9 @@ type MovedComponent struct {
 	Version string `json:"version"`
 	From    string `json:"from"`
 	To      string `json:"to"`
+	// both occurrences, for the JSON Patch
+	Before sbom.Component `json:"-"`
+	After  sbom.Component `json:"-"`
 }
 
 // FileChange: file entry w/ changed content
@@ -380,24 +383,33 @@ func DiffComponents(before, after []sbom.Component) DiffResult {
 }
 
 // DiffSBOMs: occurrence + file diff, order-independent
+// DiffInputs splits one side as DiffSBOMs compares it: the packages it
+// matches (no file entries, no identity-less OS entry, which is os_change)
+// and the file inventory (format file data plus CycloneDX file components).
+// fromComponents reports that the inventory came only from components.
+func DiffInputs(comps []sbom.Component, files []sbom.FileEntry) (pkgs []sbom.Component, inventory []sbom.FileEntry, fromComponents bool) {
+	pkgs, fileComps := splitFiles(comps)
+	fromComponents = len(files) == 0 && len(fileComps) > 0
+	inventory = append(slices.Clone(files), fileEntries(fileComps)...)
+	pkgs = slices.DeleteFunc(pkgs, func(c sbom.Component) bool {
+		return c.Type == "operating-system" && c.PURL == "" && len(c.CPEs) == 0
+	})
+	return pkgs, inventory, fromComponents
+}
+
 func DiffSBOMs(before, after []sbom.Component, beforeFiles, afterFiles []sbom.FileEntry) DiffResult {
+	return DiffSBOMsWithRoots(before, after, beforeFiles, afterFiles, nil, nil)
+}
+
+// DiffSBOMsWithRoots: depth from described root if both
+func DiffSBOMsWithRoots(before, after []sbom.Component, beforeFiles, afterFiles []sbom.FileEntry, beforeRoot, afterRoot *sbom.DescribedRoot) DiffResult {
 	beforeDups := DetectDuplicates(before)
 	afterDups := DetectDuplicates(after)
 
 	var result DiffResult
 
-	beforePkgs, beforeFileComps := splitFiles(before)
-	afterPkgs, afterFileComps := splitFiles(after)
-	// CycloneDX file entries -> file inventory, like Syft JSON/SPDX
-	bFromComps, aFromComps := len(beforeFiles) == 0 && len(beforeFileComps) > 0, len(afterFiles) == 0 && len(afterFileComps) > 0
-	beforeFiles = append(slices.Clone(beforeFiles), fileEntries(beforeFileComps)...)
-	afterFiles = append(slices.Clone(afterFiles), fileEntries(afterFileComps)...)
-	// identity-less OS entry (Syft) is os_change, not a package
-	isOS := func(c sbom.Component) bool {
-		return c.Type == "operating-system" && c.PURL == "" && len(c.CPEs) == 0
-	}
-	beforePkgs = slices.DeleteFunc(beforePkgs, isOS)
-	afterPkgs = slices.DeleteFunc(afterPkgs, isOS)
+	beforePkgs, beforeFiles, bFromComps := DiffInputs(before, beforeFiles)
+	afterPkgs, afterFiles, aFromComps := DiffInputs(after, afterFiles)
 	bi, ai := newFileIndex(beforeFiles, beforePkgs), newFileIndex(afterFiles, afterPkgs)
 	bi.fromComponents, ai.fromComponents = bFromComps, aFromComps
 	var cov FileCoverage
@@ -453,14 +465,42 @@ func DiffSBOMs(before, after []sbom.Component, beforeFiles, afterFiles []sbom.Fi
 	}
 
 	// Dependency graph diff
-	beforeGraph := BuildDependencyGraph(before)
-	afterGraph := BuildDependencyGraph(after)
-	depDiff := DiffDependencyGraphs(beforeGraph, afterGraph)
+	// Both SBOMs must describe a root, and the roots are one node: a bom-ref
+	// (Trivy writes a fresh UUID per scan) must not make every transitive
+	// dependency look new.
+	if beforeRoot == nil || afterRoot == nil {
+		beforeRoot, afterRoot = nil, nil
+	} else if afterRoot.ID != beforeRoot.ID {
+		afterRoot = &sbom.DescribedRoot{ID: beforeRoot.ID, Deps: afterRoot.Deps}
+	}
+	beforeGraph := withRoot(BuildDependencyGraph(before), beforeRoot)
+	afterGraph := withRoot(BuildDependencyGraph(after), afterRoot)
+	var starts []string // described root: only what it reaches
+	if beforeRoot != nil {
+		starts = []string{beforeRoot.ID}
+	}
+	depDiff := DiffDependencyGraphsFrom(beforeGraph, afterGraph, starts)
 	if !depDiff.IsEmpty() {
 		result.Dependencies = &depDiff
 	}
 
 	return result
+}
+
+// withRoot: add described root edges
+func withRoot(graph map[string][]string, root *sbom.DescribedRoot) map[string][]string {
+	if root == nil {
+		return graph
+	}
+	set := make(map[string]bool, len(graph[root.ID])+len(root.Deps))
+	for _, d := range graph[root.ID] {
+		set[d] = true
+	}
+	for _, d := range root.Deps {
+		set[d] = true
+	}
+	graph[root.ID] = slices.Sorted(maps.Keys(set))
+	return graph
 }
 
 func groupSamplesByType(comps []sbom.Component, maxSamples int) []PackageSamplesByType {

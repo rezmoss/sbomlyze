@@ -187,6 +187,10 @@ func ParseSyftWithInfo(data []byte) ([]Component, SBOMInfo, error) {
 		comp.Digests = extractSyftDigests(a.MetadataType, a.Metadata)
 		comp.ConfigFiles, comp.ConfigKnown = syftConfigFiles(a.MetadataType, a.Metadata)
 		comp.Supplier = extractSyftMaintainer(a.Metadata)
+		// maintainer counts as creator (BSI 5.2.2)
+		if IsContact(comp.Supplier) {
+			comp.CreatorContact = comp.Supplier
+		}
 
 		comp.ID = identity.ComputeID(comp.ToIdentity())
 

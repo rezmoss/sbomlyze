@@ -325,7 +325,7 @@ func writeMarkdownDiffBody(sb *strings.Builder, result analysis.DiffResult, viol
 
 	if len(result.OwnedFileDrift) > 0 {
 		sb.WriteString("\n<details open>\n")
-		fmt.Fprintf(sb, "<summary>⚠️ Owned File Drift (%d packages, same version, files changed)</summary>\n\n", len(result.OwnedFileDrift))
+		fmt.Fprintf(sb, "<summary>⚠️ Owned File Drift (%s, same version, files changed)</summary>\n\n", nouns(len(result.OwnedFileDrift), "package", "packages"))
 		sb.WriteString("| Package | Version | File | Change | Config |\n")
 		sb.WriteString("|---------|---------|------|--------|--------|\n")
 		for _, d := range result.OwnedFileDrift {

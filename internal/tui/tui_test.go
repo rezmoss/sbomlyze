@@ -100,3 +100,18 @@ func TestTUIExportKeepsOriginalText(t *testing.T) {
 		t.Errorf("export changed the data: supplier %q name %q", got.Supplier, got.Name)
 	}
 }
+
+func TestTUIExportDoesNotOverwrite(t *testing.T) {
+	m := NewModel(nil, analysis.Stats{}, sbom.SBOMInfo{}, nil)
+	m.exportComp = sbom.Component{ID: "a", Name: "a"}
+	path := filepath.Join(t.TempDir(), "a.json")
+	if err := os.WriteFile(path, []byte("keep"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.exportJSON(path); err == nil || !strings.Contains(err.Error(), "already exists") {
+		t.Fatalf("err = %v, want already exists", err)
+	}
+	if data, _ := os.ReadFile(path); string(data) != "keep" {
+		t.Errorf("existing file overwritten: %q", data)
+	}
+}

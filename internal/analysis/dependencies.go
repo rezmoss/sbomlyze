@@ -65,6 +65,11 @@ func BuildDependencyGraph(comps []sbom.Component) map[string][]string {
 
 // DiffDependencyGraphs compares two dependency graphs.
 func DiffDependencyGraphs(before, after map[string][]string) DependencyDiff {
+	return DiffDependencyGraphsFrom(before, after, nil)
+}
+
+// DiffDependencyGraphsFrom: reachability only from starts, when given
+func DiffDependencyGraphsFrom(before, after map[string][]string, starts []string) DependencyDiff {
 	diff := DependencyDiff{
 		AddedDeps:   make(map[string][]string),
 		RemovedDeps: make(map[string][]string),
@@ -103,7 +108,7 @@ func DiffDependencyGraphs(before, after map[string][]string) DependencyDiff {
 	}
 
 	// Transitive reachability changes
-	diff.TransitiveNew, diff.TransitiveLost, diff.Truncated = diffReachability(before, after)
+	diff.TransitiveNew, diff.TransitiveLost, diff.Truncated = diffReachability(before, after, starts)
 
 	// Depth summary
 	if len(diff.TransitiveNew) > 0 {
@@ -196,10 +201,14 @@ func rootsOf(graph map[string][]string) []string {
 }
 
 // depth>1 deps missing in other; keeps deepest path
-func reachDelta(from, other map[string][]string, budget *int) ([]TransitiveDep, bool) {
+func reachDelta(from, other map[string][]string, budget *int, starts []string) ([]TransitiveDep, bool) {
 	best := make(map[string]TransitiveDep)
 	complete := true
-	for _, root := range rootsOf(from) {
+	roots := starts
+	if len(roots) == 0 {
+		roots = rootsOf(from)
+	}
+	for _, root := range roots {
 		fromBFS, ok := bfs(from, root, budget)
 		complete = complete && ok
 		var otherBFS bfsResult
@@ -228,10 +237,10 @@ func reachDelta(from, other map[string][]string, budget *int) ([]TransitiveDep, 
 	return out, complete
 }
 
-func diffReachability(before, after map[string][]string) (newDeps, lostDeps []TransitiveDep, truncated bool) {
+func diffReachability(before, after map[string][]string, starts []string) (newDeps, lostDeps []TransitiveDep, truncated bool) {
 	budget := maxReachabilityWork
-	newDeps, okNew := reachDelta(after, before, &budget)
-	lostDeps, okLost := reachDelta(before, after, &budget)
+	newDeps, okNew := reachDelta(after, before, &budget, starts)
+	lostDeps, okLost := reachDelta(before, after, &budget, starts)
 	return newDeps, lostDeps, !okNew || !okLost
 }
 

@@ -46,6 +46,12 @@ func locationMatchKey(path, version string) string {
 	return strings.Join(segs, "/")
 }
 
+// OccurrenceLocation: loc an occurrence is matched at
+func OccurrenceLocation(c sbom.Component) string {
+	_, display := primaryLocation(c)
+	return display
+}
+
 // primaryLocation: min loc key, Syft primary preferred
 func primaryLocation(c sbom.Component) (key, display string) {
 	locs := c.PrimaryLocations
@@ -391,6 +397,7 @@ func (m *matcher) matchMoved(bs, as []occurrence) ([]occurrence, []occurrence) {
 		}
 		result.Moved = append(result.Moved, MovedComponent{
 			ID: b.c.ID, Name: b.c.Name, Version: b.c.Version, From: b.display, To: a.display,
+			Before: b.c, After: a.c,
 		})
 		// same version moved: owned files still checked
 		m.ownedFiles(b, a, a.display)

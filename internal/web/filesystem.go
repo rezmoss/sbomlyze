@@ -2,8 +2,11 @@ package web
 
 import (
 	"encoding/json"
+	"fmt"
+	"maps"
 	"net/http"
 	"path"
+	"slices"
 	"sort"
 	"strings"
 
@@ -196,6 +199,7 @@ func buildFileIndex(rawData []byte, comps []sbom.Component, compIndex map[string
 	files := make([]FileEntry, 0, len(doc.Files))
 
 	for _, f := range doc.Files {
+		f.Location.Path = sbom.NormalizeFilePath(f.Location.Path) // match location keys
 		if f.Location.Path == "" {
 			continue
 		}
@@ -227,6 +231,10 @@ func buildFileIndex(rawData []byte, comps []sbom.Component, compIndex map[string
 	locationRefs := make(map[string][]int)
 	for i, c := range comps {
 		for _, loc := range c.Locations {
+			loc = sbom.NormalizeFilePath(loc) // same key as inventory paths
+			if loc == "" {
+				continue
+			}
 			locationRefs[loc] = append(locationRefs[loc], i)
 			if !pathSeen[loc] {
 				pathSeen[loc] = true
@@ -347,13 +355,30 @@ func buildFileIndex(rawData []byte, comps []sbom.Component, compIndex map[string
 }
 
 // buildFileIndexFromLocations builds a file index from component Locations.
-func buildFileIndexFromLocations(comps []sbom.Component, compIndex map[string]int) *FileIndex {
+// buildFileIndexFromLocations: the file inventory (SPDX files, CycloneDX
+// file components) plus package locations; SPDX CONTAINS is ownership
+func buildFileIndexFromLocations(comps []sbom.Component, compIndex map[string]int, inventory []sbom.FileEntry) *FileIndex {
 	pathSeen := make(map[string]bool)
 	locationRefs := make(map[string][]int)
 	var files []FileEntry
 
+	for _, f := range inventory {
+		if pathSeen[f.Path] {
+			continue
+		}
+		pathSeen[f.Path] = true
+		e := FileEntry{Path: f.Path, LayerID: f.Layer}
+		for _, algo := range slices.Sorted(maps.Keys(f.Hashes)) {
+			e.Digests = append(e.Digests, FileDigest{Algorithm: algo, Value: f.Hashes[algo]})
+		}
+		files = append(files, e)
+	}
 	for i, c := range comps {
 		for _, loc := range c.Locations {
+			loc = sbom.NormalizeFilePath(loc) // same key as inventory paths
+			if loc == "" {
+				continue
+			}
 			locationRefs[loc] = append(locationRefs[loc], i)
 			if !pathSeen[loc] {
 				pathSeen[loc] = true
@@ -427,26 +452,32 @@ func buildFileIndexFromLocations(comps []sbom.Component, compIndex map[string]in
 		searchIndex[i] = strings.ToLower(f.Path)
 	}
 
+	// SPDX CONTAINS ownership via synthetic ids
+	compRef := make(map[string]int)
+	for i, c := range comps {
+		for _, p := range c.OwnedFiles {
+			if fi, ok := pathToIdx[p]; ok {
+				id := fmt.Sprintf("component-%d", i)
+				compRef[id] = i
+				files[fi].ContainedBy = append(files[fi].ContainedBy, id)
+			}
+		}
+	}
+
 	idx := &FileIndex{
 		Files:           files,
 		PathToIdx:       pathToIdx,
 		DirEntries:      dirEntries,
 		SearchIndex:     searchIndex,
 		TotalFiles:      len(files),
-		SyftIDToCompIdx: nil,
+		SyftIDToCompIdx: compRef,
 		LocationRefs:    locationRefs,
 		LayerToFiles:    make(map[string][]int),
 		CompToFiles:     make(map[int][]int),
 	}
-
-	for filePath, compIndices := range locationRefs {
-		if fi, ok := pathToIdx[filePath]; ok {
-			for _, compIdx := range compIndices {
-				idx.CompToFiles[compIdx] = append(idx.CompToFiles[compIdx], fi)
-			}
-		}
-	}
-
+	// layers + deduped comp files, as Syft
+	buildLayerIndex(idx)
+	buildCompToFiles(idx)
 	idx.Stats = computeFileStats(idx)
 
 	return idx

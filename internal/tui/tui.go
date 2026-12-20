@@ -2,7 +2,9 @@ package tui
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"slices"
 	"sort"
@@ -498,7 +500,19 @@ func (m *Model) exportJSON(filename string) error {
 		}
 	}
 
-	return os.WriteFile(filename, jsonBytes, 0644)
+	// never overwrite existing file
+	f, err := os.OpenFile(filename, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		if errors.Is(err, fs.ErrExist) {
+			return fmt.Errorf("%s already exists", filename)
+		}
+		return err
+	}
+	if _, err := f.Write(jsonBytes); err != nil {
+		_ = f.Close()
+		return err
+	}
+	return f.Close()
 }
 
 // Run starts the TUI.

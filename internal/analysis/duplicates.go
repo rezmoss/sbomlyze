@@ -65,6 +65,10 @@ func DetectDuplicates(comps []sbom.Component) []DuplicateGroup {
 					seen[c.Version] = true
 				}
 			}
+			// same version, many paths: not a dup
+			if len(versions) < 2 {
+				continue
+			}
 			sort.Strings(versions)
 			dups = append(dups, DuplicateGroup{
 				ID:         id,

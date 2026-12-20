@@ -23,7 +23,7 @@ Key Findings:
   ⚠️ Integrity drift (1 total): 1 npm (review recommended)
 
 📊 Drift Summary:
-  ⚠️  Integrity drift: 1 components (hash changed without version change!)
+  ⚠️  Integrity drift: 1 component (hash changed without version change!)
 
 ~ Changed (1):
   ~ lodash ⚠️  [INTEGRITY]

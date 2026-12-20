@@ -1,6 +1,7 @@
 package compliance
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/rezmoss/sbomlyze/internal/sbom"
@@ -241,8 +242,8 @@ func TestEvaluate_BSIComponentChecksCount(t *testing.T) {
 	info := sbom.SBOMInfo{ToolName: "test", SBOMAuthor: "test", SBOMTimestamp: "2025-01-01T00:00:00Z"}
 	report := Evaluate(comps, info)
 
-	if report.BSI.Total != 9 {
-		t.Errorf("expected 9 BSI checks, got %d", report.BSI.Total)
+	if report.BSI.Total != 10 {
+		t.Errorf("expected 10 BSI checks, got %d", report.BSI.Total)
 	}
 }
 
@@ -439,21 +440,42 @@ func TestEvaluate_FileAndOSComponentsExcluded(t *testing.T) {
 
 func TestEvaluate_BSICreatorRequiresContact(t *testing.T) {
 	cases := []struct {
-		supplier string
-		want     bool
+		supplier, creator string
+		want              bool
 	}{
-		{"Natanael Copa <ncopa@alpinelinux.org>", true},
-		{"https://alpinelinux.org", true},
-		{"Example Supplier", false}, // name only, no contact
-		{"", false},
+		{"", "Natanael Copa <ncopa@alpinelinux.org>", true},
+		{"", "https://alpinelinux.org", true},
+		{"Example Supplier", "", false},
+		// supplier is vendor, not creator (BSI 3.2.9)
+		{"Distro <dist@distro.example>", "", false},
+		{"", "", false},
 	}
 	for _, tc := range cases {
-		comps := []sbom.Component{{Name: "a", Version: "1.0", Supplier: tc.supplier}}
+		comps := []sbom.Component{{Name: "a", Version: "1.0", Supplier: tc.supplier, CreatorContact: tc.creator}}
 		report := Evaluate(comps, sbom.SBOMInfo{SBOMTimestamp: "2025-01-01T00:00:00Z"})
-		for _, c := range report.BSI.Checks {
-			if c.ID == "bsi-creator" && c.Passed != tc.want {
-				t.Errorf("bsi-creator with supplier %q: passed=%v, want %v", tc.supplier, c.Passed, tc.want)
-			}
+		if got := findCheck(t, report.BSI, "bsi-creator").Passed; got != tc.want {
+			t.Errorf("bsi-creator supplier=%q creator=%q: passed=%v, want %v", tc.supplier, tc.creator, got, tc.want)
+		}
+	}
+}
+
+// BSI §6.1: custom ids are LicenseRef-scancode-... or LicenseRef-<entity>-...
+func TestEvaluate_BSILicenseRefNamespace(t *testing.T) {
+	cases := []struct {
+		lic  string
+		want bool
+	}{
+		{"LicenseRef-scancode-public-domain", true},
+		{"MIT AND LicenseRef-acme-internal", true},
+		{"DocumentRef-ext:LicenseRef-acme-x", true},
+		{"LicenseRef-custom", false},
+		{"MIT OR (LicenseRef-custom)", false},
+		{"DocumentRef-ext:LicenseRef-x", false},
+	}
+	for _, tc := range cases {
+		comps := []sbom.Component{{Name: "a", Version: "1", Licenses: []string{tc.lic}}}
+		if got := findCheck(t, Evaluate(comps, sbom.SBOMInfo{}).BSI, "bsi-license").Passed; got != tc.want {
+			t.Errorf("bsi-license %q: passed=%v, want %v", tc.lic, got, tc.want)
 		}
 	}
 }
@@ -466,5 +488,74 @@ func TestHasValidSPDXLicenses_NamedLicenseIsNotSPDX(t *testing.T) {
 	}
 	if hasValidSPDXLicenses(named) {
 		t.Error("license.name must not count as SPDX-valid, even when it spells an SPDX ID")
+	}
+}
+
+// BSI TR-03183-2 §4: CycloneDX 1.6+ or SPDX 3.0.1+
+func TestEvaluate_BSIFormat(t *testing.T) {
+	comps := []sbom.Component{{Name: "a", Version: "1"}}
+	tests := []struct {
+		format, version string
+		want            bool
+	}{
+		{"CycloneDX", "1.6", true},
+		{"CycloneDX", "1.7", true},
+		{"CycloneDX", "1.10", true},
+		{"CycloneDX", "1.5", false},
+		{"CycloneDX", "1.4", false},
+		{"CycloneDX", "", false},
+		{"SPDX", "SPDX-2.3", false},
+		{"SPDX", "SPDX-3.0.1", true},
+		{"SPDX", "SPDX-3.0", false},
+		{"Syft JSON", "16.1.13", false},
+		{"", "", false},
+	}
+	for _, tt := range tests {
+		r := Evaluate(comps, sbom.SBOMInfo{Format: tt.format, SpecVersion: tt.version})
+		if got := findCheck(t, r.BSI, "bsi-format").Passed; got != tt.want {
+			t.Errorf("%s %s: bsi-format passed=%v, want %v", tt.format, tt.version, got, tt.want)
+		}
+	}
+}
+
+// BSI T9: SHA-512 on distribution ref
+func TestEvaluate_DistributionHashCounts(t *testing.T) {
+	sha512 := strings.Repeat("ab", 64)
+	comps := []sbom.Component{{Name: "a", Version: "1", DistributionHashes: map[string]string{"SHA-512": sha512}}}
+	r := Evaluate(comps, sbom.SBOMInfo{})
+	for _, c := range []struct {
+		fw *FrameworkResult
+		id string
+	}{{r.BSI, "bsi-sha512"}, {r.CISA, "cisa-hash"}, {r.CISA, "cisa-hash-alg"}} {
+		if !findCheck(t, c.fw, c.id).Passed {
+			t.Errorf("%s failed with a SHA-512 distribution hash", c.id)
+		}
+	}
+}
+
+// bsi-license uses ids as written
+func TestEvaluate_BSILicenseUsesIdsAsWritten(t *testing.T) {
+	doc := func(id, name string) []byte {
+		return []byte(`{"spdxVersion":"SPDX-2.3","dataLicense":"CC0-1.0","SPDXID":"SPDXRef-DOCUMENT","name":"x",
+		  "documentNamespace":"https://example.com/x","creationInfo":{"created":"2026-12-06T10:00:00Z","creators":["Tool: t-1"]},
+		  "packages":[{"name":"a","SPDXID":"SPDXRef-a","versionInfo":"1","downloadLocation":"NONE","licenseConcluded":"MIT AND ` + id + `"}],
+		  "hasExtractedLicensingInfos":[{"licenseId":"` + id + `","name":"` + name + `","extractedText":"x"}]}`)
+	}
+	cases := []struct {
+		id, name string
+		want     bool
+	}{
+		{"LicenseRef-custom", "acme-proprietary", false}, // bare id stays bare
+		{"LicenseRef-acme-custom", "Custom", true},       // namespaced id stays valid
+	}
+	for _, tc := range cases {
+		comps, info, err := sbom.ParseDataWithInfo(doc(tc.id, tc.name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		comps = sbom.NormalizeComponents(comps)
+		if got := findCheck(t, Evaluate(comps, info).BSI, "bsi-license").Passed; got != tc.want {
+			t.Errorf("%s=%q: passed=%v want=%v lics=%q", tc.id, tc.name, got, tc.want, comps[0].Licenses)
+		}
 	}
 }

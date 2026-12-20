@@ -68,7 +68,51 @@ func Load(data []byte) (Policy, error) {
 	if _, err := dec.Token(); err != io.EOF {
 		return Policy{}, fmt.Errorf("policy: trailing data after JSON object")
 	}
+	if err := policy.validate(); err != nil {
+		return Policy{}, fmt.Errorf("policy: %w", err)
+	}
 	return policy, nil
+}
+
+// validate: reject ignored or unmeetable values
+func (p Policy) validate() error {
+	for name, v := range map[string]int{"max_added": p.MaxAdded, "max_removed": p.MaxRemoved, "max_changed": p.MaxChanged, "max_depth": p.MaxDepth} {
+		if v < 0 {
+			return fmt.Errorf("%s must be >= 0, got %d", name, v)
+		}
+	}
+	for name, v := range map[string]int{"min_ntia_score": p.MinNTIAScore, "min_cisa_score": p.MinCISAScore, "min_bsi_score": p.MinBSIScore, "min_overall_compliance": p.MinOverallCompliance} {
+		if v < 0 || v > 100 {
+			return fmt.Errorf("%s must be 0-100, got %d", name, v)
+		}
+	}
+	for _, l := range p.DenyLicenses {
+		if strings.TrimSpace(l) == "" {
+			return fmt.Errorf("deny_licenses has an empty entry")
+		}
+	}
+	return nil
+}
+
+// DiffOnlyRules: set rules needing two SBOMs
+func DiffOnlyRules(p Policy) []string {
+	var rules []string
+	for _, r := range []struct {
+		name string
+		set  bool
+	}{
+		{"max_added", p.MaxAdded > 0}, {"max_removed", p.MaxRemoved > 0}, {"max_changed", p.MaxChanged > 0},
+		{"deny_licenses", len(p.DenyLicenses) > 0}, {"require_licenses", p.RequireLicenses},
+		{"deny_duplicates", p.DenyDuplicates}, {"deny_downgrades", p.DenyDowngrades},
+		{"deny_integrity_drift", p.DenyIntegrityDrift}, {"max_depth", p.MaxDepth > 0},
+		{"deny_owned_file_drift", p.DenyOwnedFileDrift}, {"owned_file_drift_include_config", p.OwnedFileDriftIncludeConfig},
+		{"warn_supplier_change", p.WarnSupplierChange}, {"warn_new_transitive", p.WarnNewTransitive},
+	} {
+		if r.set {
+			rules = append(rules, r.name)
+		}
+	}
+	return rules
 }
 
 // Evaluate checks a diff against policy rules.

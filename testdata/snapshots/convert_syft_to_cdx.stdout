@@ -11,18 +11,19 @@
         {
           "type": "application",
           "name": "sbomlyze",
-          "version": "convert"
+          "version": "dev"
         }
       ]
+    },
+    "component": {
+      "bom-ref": "sbomlyze:source",
+      "type": "container",
+      "name": "alpine:latest"
     },
     "properties": [
       {
         "name": "sbomlyze:source:type",
         "value": "image"
-      },
-      {
-        "name": "sbomlyze:source:name",
-        "value": "alpine:latest"
       }
     ]
   },
@@ -45,6 +46,10 @@
         {
           "name": "sbomlyze:foundBy",
           "value": "apkdb-cataloger"
+        },
+        {
+          "name": "syft:package:type",
+          "value": "apk"
         }
       ]
     },
@@ -53,12 +58,6 @@
       "type": "library",
       "name": "musl",
       "version": "1.2.4-r2",
-      "hashes": [
-        {
-          "alg": "SHA-1",
-          "content": "deadbeef1234"
-        }
-      ],
       "licenses": [
         {
           "license": {
@@ -72,6 +71,10 @@
         {
           "name": "sbomlyze:foundBy",
           "value": "apkdb-cataloger"
+        },
+        {
+          "name": "syft:package:type",
+          "value": "apk"
         }
       ]
     },
@@ -92,6 +95,10 @@
         {
           "name": "sbomlyze:foundBy",
           "value": "apkdb-cataloger"
+        },
+        {
+          "name": "syft:package:type",
+          "value": "apk"
         }
       ]
     }

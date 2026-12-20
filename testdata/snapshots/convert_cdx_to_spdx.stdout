@@ -6,7 +6,7 @@
   "documentNamespace": "https://sbomlyze.dev/spdx/UUID",
   "creationInfo": {
     "creators": [
-      "Tool: sbomlyze-convert"
+      "Tool: sbomlyze-dev"
     ],
     "created": "TIMESTAMP"
   },
@@ -17,13 +17,8 @@
       "versionInfo": "4.17.20",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "checksums": [
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "abc123def456"
-        }
-      ],
-      "licenseConcluded": "MIT",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT",
       "copyrightText": "NOASSERTION",
       "externalRefs": [
         {
@@ -39,7 +34,8 @@
       "versionInfo": "4.18.0",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "licenseConcluded": "MIT",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT",
       "copyrightText": "NOASSERTION",
       "externalRefs": [
         {
@@ -56,6 +52,7 @@
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
       "copyrightText": "NOASSERTION",
       "externalRefs": [
         {
@@ -64,23 +61,37 @@
           "referenceLocator": "pkg:npm/old-package@1.0.0"
         }
       ]
+    },
+    {
+      "name": "sbomlyze-converted",
+      "SPDXID": "SPDXRef-DocumentRoot-unknown-sbomlyze-converted",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
     }
   ],
   "relationships": [
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
+      "relatedSpdxElement": "SPDXRef-DocumentRoot-unknown-sbomlyze-converted",
+      "relationshipType": "DESCRIBES"
+    },
+    {
+      "spdxElementId": "SPDXRef-DocumentRoot-unknown-sbomlyze-converted",
       "relatedSpdxElement": "SPDXRef-lodash-4.17.20",
-      "relationshipType": "DESCRIBES"
+      "relationshipType": "CONTAINS"
     },
     {
-      "spdxElementId": "SPDXRef-DOCUMENT",
+      "spdxElementId": "SPDXRef-DocumentRoot-unknown-sbomlyze-converted",
       "relatedSpdxElement": "SPDXRef-express-4.18.0",
-      "relationshipType": "DESCRIBES"
+      "relationshipType": "CONTAINS"
     },
     {
-      "spdxElementId": "SPDXRef-DOCUMENT",
+      "spdxElementId": "SPDXRef-DocumentRoot-unknown-sbomlyze-converted",
       "relatedSpdxElement": "SPDXRef-old-package-1.0.0",
-      "relationshipType": "DESCRIBES"
+      "relationshipType": "CONTAINS"
     }
   ]
 }

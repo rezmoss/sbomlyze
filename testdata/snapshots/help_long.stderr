@@ -17,14 +17,14 @@ Options:
   -web, --web         Start web UI server
   --port <port>       Web server port (default 8080)
   --json              Output in JSON format (shortcut for --format json)
-  --format <format>   Output format: text, json, sarif, junit, markdown (md), html, patch
+  -f, --format <format> Output format: text, json, sarif, junit, markdown (md), html, patch
   --compliance        Score NTIA, CISA and BSI TR-03183 compliance
   --policy <file>     Policy file for CI checks
   --strict            Fail on parse warnings
-  --tolerant          Continue on parse warnings (default)
+  --tolerant          Continue on parse warnings (default); unreadable files still fail
   --no-pager          Disable automatic paging of output
   --to <format>       Target format for convert: cyclonedx (cdx), spdx, syft
-  -o, --output <file> Output file for convert (default: stdout)
+  -o, --output <file> Output file for convert (default or -: stdout)
   --version, -v       Show version information
   --help, -h          Show this help message
 

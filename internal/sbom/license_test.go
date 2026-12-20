@@ -166,3 +166,55 @@ func TestStripOuterParensDeepNestingIsLinear(t *testing.T) {
 		t.Errorf("took %v for %d nested parens", d, n)
 	}
 }
+
+// obsoletedBy mappings from license-list-XML
+func TestDeprecatedSPDXIDs(t *testing.T) {
+	same := [][2][]string{
+		{{"GPL-2.0"}, {"GPL-2.0-only"}},
+		{{"GPL-2.0+"}, {"GPL-2.0-or-later"}},
+		{{"LGPL-2.1"}, {"LGPL-2.1-only"}},
+		{{"AGPL-3.0"}, {"AGPL-3.0-only"}},
+		{{"GFDL-1.3"}, {"GFDL-1.3-only"}},
+		{{"MIT AND GPL-3.0+"}, {"MIT", "GPL-3.0-or-later"}},
+		{{"GPL-2.0-with-classpath-exception"}, {"GPL-2.0-only WITH Classpath-exception-2.0"}},
+		{{"MIT OR GPL-2.0-with-classpath-exception"}, {"MIT OR GPL-2.0-only WITH Classpath-exception-2.0"}},
+	}
+	for _, c := range same {
+		if !SameLicenses(c[0], c[1]) {
+			t.Errorf("%q and %q differ: %q vs %q", c[0], c[1], LicenseTerms(c[0]), LicenseTerms(c[1]))
+		}
+	}
+	if SameLicenses([]string{"GPL-2.0"}, []string{"GPL-2.0-or-later"}) {
+		t.Error("GPL-2.0 (only) must not equal GPL-2.0-or-later")
+	}
+	ids := LicenseIDs([]string{"GPL-2.0-with-classpath-exception"})
+	if _, ok := ids[LicenseKey("GPL-2.0-only")]; !ok {
+		t.Errorf("LicenseIDs = %v, want gpl-2.0-only", ids)
+	}
+}
+
+func TestPlusAliasesAndDeepTerms(t *testing.T) {
+	for alias, want := range map[string]string{"AGPL-3.0+": "AGPL-3.0-or-later", "GFDL-1.3+": "GFDL-1.3-or-later", "AGPL-1.0+": "AGPL-1.0-or-later"} {
+		if !SameLicenses([]string{alias}, []string{want}) {
+			t.Errorf("%s != %s", alias, want)
+		}
+	}
+	// nested conjunction: linear, flattened
+	expr := strings.Repeat("MIT AND (", 20000) + "ISC" + strings.Repeat(")", 20000)
+	got := LicenseTerms([]string{expr})
+	if len(got) != 2 {
+		t.Errorf("terms = %d, want mit and isc", len(got))
+	}
+}
+
+func TestParseLicenseExprWithChain(t *testing.T) {
+	if _, ok := ParseLicenseExpr("MIT WITH X WITH GPL-2.0-only"); ok {
+		t.Error("unparenthesized WITH chain accepted")
+	}
+	if n, ok := ParseLicenseExpr("(MIT WITH X) WITH Y"); !ok || n.Op != "WITH" {
+		t.Error("parenthesized WITH left operand rejected")
+	}
+	if _, ok := ParseLicenseExpr("MIT WITH (X)"); ok {
+		t.Error("parenthesized exception accepted")
+	}
+}

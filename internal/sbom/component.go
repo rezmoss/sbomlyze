@@ -29,6 +29,8 @@ type SBOMInfo struct {
 	FilesCount         int            `json:"files_count,omitempty"`
 	// file inventory (Syft JSON, SPDX); not output
 	Files []FileEntry `json:"-"`
+	// Root: described comp w/ declared deps
+	Root *DescribedRoot `json:"-"`
 
 	// Compliance-only document metadata; not output.
 	// SBOMAuthorContact: author email/URL when the format stores it apart from the name.
@@ -39,6 +41,12 @@ type SBOMInfo struct {
 	Lifecycles []string `json:"-"`
 	// Signed: the document carries an embedded signature (CycloneDX JSF).
 	Signed bool `json:"-"`
+}
+
+// DescribedRoot: the SBOM's subject as a dependency-graph node
+type DescribedRoot struct {
+	ID   string   // component ID, as for any component
+	Deps []string // IDs of its direct dependencies
 }
 
 // Component is a normalized SBOM component.
@@ -73,9 +81,17 @@ type Component struct {
 	ConfigKnown bool     `json:"-"`
 	// Syft package type (rust-crate, go-module); ecosystem w/o PURL
 	PkgType string `json:"-"`
+	// SPDX 2.3 primaryPackagePurpose (CONTAINER, OPERATING-SYSTEM, ...)
+	Purpose string `json:"-"`
 	// Compliance-only; not output. Kept apart from Supplier, which feeds diff matching.
-	// SupplierContact: supplier email/URL when the format stores it apart from the name.
-	SupplierContact string `json:"-"`
+	// CreatorContact: email/URL of the component's creator (BSI TR-03183-2
+	// §3.2.9 "Creator"/"Author", not the vendor/supplier): CycloneDX
+	// manufacturer, authors, author, publisher; SPDX originator; Syft maintainer.
+	CreatorContact string `json:"-"`
+	// LicensesAsWritten: SPDX ids as written; compliance-only
+	LicensesAsWritten []string `json:"-"`
+	// DistributionHashes: deployable artifact hashes; compliance-only
+	DistributionHashes map[string]string `json:"-"`
 	// SupplierUnknown: producer explicitly declared unknown (SPDX NOASSERTION).
 	SupplierUnknown bool `json:"-"`
 	// LicenseUnknown: licence explicitly declared unknown/none (NOASSERTION, NONE, "unknown").
@@ -91,6 +107,13 @@ const (
 // IsEvidence: file and identity-less OS entries, not packages
 func (c Component) IsEvidence() bool {
 	return c.Type == "file" || c.Type == "operating-system" && c.PURL == "" && len(c.CPEs) == 0
+}
+
+func (c *Component) setDigest(kind, value string) {
+	if c.Digests == nil {
+		c.Digests = map[string]string{}
+	}
+	c.Digests[kind] = value
 }
 
 // DigestSet: Hashes + Digests, keyed by kind

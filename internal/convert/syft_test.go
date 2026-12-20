@@ -7,23 +7,24 @@ import (
 	"testing"
 
 	"github.com/rezmoss/sbomlyze/internal/sbom"
+	"github.com/rezmoss/sbomlyze/internal/version"
 )
 
 func sampleSyftComponents() []sbom.Component {
 	return []sbom.Component{
 		{
-			Name:    "busybox",
-			Version: "1.36.1-r15",
-			PURL:    "pkg:apk/alpine/busybox@1.36.1-r15?arch=x86_64",
-			BOMRef:  "busybox-ref",
-			Type:    "apk",
-			FoundBy: "apkdb-cataloger",
+			Name:     "busybox",
+			Version:  "1.36.1-r15",
+			PURL:     "pkg:apk/alpine/busybox@1.36.1-r15?arch=x86_64",
+			BOMRef:   "busybox-ref",
+			Type:     "apk",
+			FoundBy:  "apkdb-cataloger",
 			Language: "go",
 			Licenses: []string{"GPL-2.0-only"},
 			CPEs: []string{
 				"cpe:2.3:a:busybox:busybox:1.36.1-r15:*:*:*:*:*:*:*",
 			},
-			Locations: []string{"/lib/apk/db/installed"},
+			Locations:    []string{"/lib/apk/db/installed"},
 			Dependencies: []string{"dep-musl"},
 			ID:           "comp-busybox",
 		},
@@ -499,8 +500,8 @@ func TestWriteSyft_Descriptor(t *testing.T) {
 	if doc.Descriptor.Name != "sbomlyze" {
 		t.Errorf("Descriptor name = %q, want %q", doc.Descriptor.Name, "sbomlyze")
 	}
-	if doc.Descriptor.Version != "convert" {
-		t.Errorf("Descriptor version = %q, want %q", doc.Descriptor.Version, "convert")
+	if doc.Descriptor.Version != version.Short() {
+		t.Errorf("Descriptor version = %q, want %q", doc.Descriptor.Version, version.Short())
 	}
 }
 

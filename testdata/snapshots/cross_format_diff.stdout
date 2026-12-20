@@ -73,7 +73,7 @@
     "findings": [
       {
         "icon": "📉",
-        "message": "Inventory: -1 components (-33.3%)"
+        "message": "Inventory: -1 component (-33.3%)"
       }
     ]
   },

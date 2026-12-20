@@ -53,9 +53,13 @@ func NormalizeComponent(c Component) Component {
 		ConfigFiles:      c.ConfigFiles,
 		ConfigKnown:      c.ConfigKnown,
 		PkgType:          c.PkgType,
-		SupplierContact:  strings.TrimSpace(c.SupplierContact),
-		SupplierUnknown:  c.SupplierUnknown,
-		LicenseUnknown:   c.LicenseUnknown,
+		Purpose:          c.Purpose,
+
+		DistributionHashes: c.DistributionHashes,
+		LicensesAsWritten:  c.LicensesAsWritten,
+		CreatorContact:     strings.TrimSpace(c.CreatorContact),
+		SupplierUnknown:    c.SupplierUnknown,
+		LicenseUnknown:     c.LicenseUnknown,
 	}
 
 	nonSPDX := make(map[string]bool, len(c.NonSPDXLicenses))

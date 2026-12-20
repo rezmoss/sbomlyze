@@ -2,6 +2,7 @@ package sbom
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"encoding/xml"
 	"regexp"
@@ -42,7 +43,14 @@ func ParseCycloneDXXMLWithInfo(data []byte) ([]Component, SBOMInfo, error) {
 	if err := xml.Unmarshal(data, &bom); err != nil {
 		return nil, SBOMInfo{}, err
 	}
-	return extractCycloneDX(&bom, nil)
+	comps, info, err := extractCycloneDX(&bom, nil)
+	// XML spec version only in namespace
+	if info.SpecVersion == "" {
+		if v, ok := strings.CutPrefix(bom.XMLName.Space, "http://cyclonedx.org/schema/bom/"); ok && v != "" {
+			info.SpecVersion = v
+		}
+	}
+	return comps, info, err
 }
 
 // extractCycloneDX contains the shared component+metadata extraction logic
@@ -53,6 +61,7 @@ func extractCycloneDX(bom *cdx.BOM, rawComponents []cdxRaw) ([]Component, SBOMIn
 	comps := extractCycloneDXComponents(bom, rawComponents)
 	cycloneDXOSInfo(&info, bom)
 	resolveCycloneDXDependencies(bom, comps)
+	info.Root = cycloneDXRoot(bom, comps)
 	return comps, info, nil
 }
 
@@ -91,19 +100,38 @@ func extractCycloneDXInfo(bom *cdx.BOM) SBOMInfo {
 			info.SourceVersion = mc.Version
 		}
 	}
-	// Real author/email/contact info, not just the tool name.
+	// author: authors, else manufacturer; never supplier
+	var authorName, authorEmail string
 	if bom.Metadata.Authors != nil {
 		for _, a := range *bom.Metadata.Authors {
-			if a.Name != "" {
-				info.SBOMAuthor = a.Name
-				info.SBOMAuthorContact = strings.TrimSpace(a.Email)
-				break
-			}
+			authorName = cmp.Or(authorName, strings.TrimSpace(a.Name))
+			authorEmail = cmp.Or(authorEmail, strings.TrimSpace(a.Email))
 		}
 	}
-	if info.SBOMAuthor == "" && bom.Metadata.Supplier != nil && bom.Metadata.Supplier.Name != "" {
-		info.SBOMAuthor = bom.Metadata.Supplier.Name
-		info.SBOMAuthorContact = cdxEntityContact(bom.Metadata.Supplier)
+	var makerName, makerContact string
+	if m := bom.Metadata.Manufacturer; m != nil {
+		makerName, makerContact = strings.TrimSpace(m.Name), cdxEntityContact(m)
+	}
+	info.SBOMAuthorContact = cmp.Or(authorEmail, makerContact)
+	info.SBOMAuthor = cmp.Or(authorName, makerName, info.SBOMAuthorContact)
+	// written by sbomlyze convert
+	if bom.Metadata.Properties != nil {
+		for _, p := range *bom.Metadata.Properties {
+			switch p.Name {
+			case "sbomlyze:source:type":
+				info.SourceType = p.Value
+			case "sbomlyze:source:id":
+				info.SourceID = p.Value
+			case "sbomlyze:os:name":
+				info.OSName = p.Value
+			case "sbomlyze:os:version":
+				info.OSVersion = p.Value
+			case "sbomlyze:os:prettyName":
+				info.OSPrettyName = p.Value
+			case "sbomlyze:os:versionID":
+				info.OSVersionID = p.Value
+			}
+		}
 	}
 	// ISO-8601 timestamp captured at SBOM compilation time.
 	if bom.Metadata.Timestamp != "" {
@@ -344,22 +372,22 @@ func extractCycloneDXComponents(bom *cdx.BOM, rawComponents []cdxRaw) []Componen
 				comp.Hashes[string(h.Algorithm)] = h.Value
 			}
 		}
+		comp.DistributionHashes = cdxDistributionHashes(c.ExternalReferences)
 		// supplier, else provenance fallback (syft uses publisher for maintainer)
 		switch {
 		case c.Supplier != nil && c.Supplier.Name != "":
 			comp.Supplier = c.Supplier.Name
-			comp.SupplierContact = cdxEntityContact(c.Supplier)
 		case c.Publisher != "":
 			comp.Supplier = c.Publisher
 		case c.Manufacturer != nil && c.Manufacturer.Name != "":
 			comp.Supplier = c.Manufacturer.Name
-			comp.SupplierContact = cdxEntityContact(c.Manufacturer)
 		case c.Authors != nil && len(*c.Authors) > 0 && (*c.Authors)[0].Name != "":
 			comp.Supplier = (*c.Authors)[0].Name
-			comp.SupplierContact = strings.TrimSpace((*c.Authors)[0].Email)
 		case c.Author != "":
 			comp.Supplier = c.Author
 		}
+		// compliance-only; never changes Supplier (used for matching)
+		comp.CreatorContact = cdxCreatorContact(c)
 		comp.Locations = cycloneDXLocations(c)
 		// syft lists the primary evidence location first
 		if hasSyftLocation(c) && len(comp.Locations) > 0 {
@@ -369,9 +397,22 @@ func extractCycloneDXComponents(bom *cdx.BOM, rawComponents []cdxRaw) []Componen
 			for _, p := range *c.Properties {
 				switch {
 				case p.Name == "syft:metadata:h1Digest" && p.Value != "":
-					comp.Digests = map[string]string{DigestGoH1: p.Value}
+					comp.setDigest(DigestGoH1, p.Value)
 				case p.Name == "syft:package:type":
 					comp.PkgType = p.Value
+				// written by sbomlyze convert
+				case p.Name == "sbomlyze:digest:cargo-checksum" && p.Value != "":
+					comp.setDigest(DigestCargoChecksum, p.Value)
+				case p.Name == "sbomlyze:cpe" && p.Value != "":
+					comp.CPEs = append(comp.CPEs, p.Value)
+				case p.Name == "sbomlyze:language":
+					comp.Language = p.Value
+				case p.Name == "sbomlyze:foundBy":
+					comp.FoundBy = p.Value
+				case p.Name == "sbomlyze:spdxid":
+					comp.SPDXID = p.Value
+				case p.Name == "sbomlyze:primaryLocation" && p.Value != "" && !hasSyftLocation(c):
+					comp.PrimaryLocations = append(comp.PrimaryLocations, p.Value)
 				}
 			}
 		}
@@ -380,6 +421,58 @@ func extractCycloneDXComponents(bom *cdx.BOM, rawComponents []cdxRaw) []Componen
 		comps = append(comps, comp)
 	}
 	return comps
+}
+
+// cdxCreatorContact: manufacturer, authors, author, publisher
+func cdxCreatorContact(c cdx.Component) string {
+	if c.Manufacturer != nil {
+		if contact := cdxEntityContact(c.Manufacturer); contact != "" {
+			return contact
+		}
+	}
+	if c.Authors != nil {
+		for _, a := range *c.Authors {
+			if email := strings.TrimSpace(a.Email); email != "" {
+				return email
+			}
+		}
+	}
+	for _, s := range []string{c.Author, c.Publisher} {
+		if s = strings.TrimSpace(s); IsContact(s) {
+			return s
+		}
+	}
+	return ""
+}
+
+// IsContact: has email or http(s) URL
+func IsContact(s string) bool {
+	return strings.Contains(s, "@") || strings.Contains(s, "http://") || strings.Contains(s, "https://")
+}
+
+// cdxDistributionHashes: distribution ref hashes (BSI T9)
+func cdxDistributionHashes(refs *[]cdx.ExternalReference) map[string]string {
+	if refs == nil {
+		return nil
+	}
+	var out map[string]string
+	for _, r := range *refs {
+		if r.Type != cdx.ERTypeDistribution || r.Hashes == nil {
+			continue
+		}
+		for _, h := range *r.Hashes {
+			if strings.TrimSpace(h.Value) == "" {
+				continue
+			}
+			if out == nil {
+				out = map[string]string{}
+			}
+			if _, dup := out[string(h.Algorithm)]; !dup {
+				out[string(h.Algorithm)] = h.Value
+			}
+		}
+	}
+	return out
 }
 
 // cdxEntityContact: first contact email, else first URL
@@ -474,6 +567,38 @@ func resolveCycloneDXDependencies(bom *cdx.BOM, comps []Component) {
 			}
 		}
 	}
+}
+
+// cycloneDXRoot: metadata.component and its declared direct dependencies
+func cycloneDXRoot(bom *cdx.BOM, comps []Component) *DescribedRoot {
+	if bom.Metadata == nil || bom.Metadata.Component == nil || bom.Dependencies == nil {
+		return nil
+	}
+	mc := bom.Metadata.Component
+	if mc.BOMRef == "" {
+		return nil
+	}
+	refToID := make(map[string]string, len(comps))
+	for _, c := range comps {
+		if c.BOMRef != "" {
+			refToID[c.BOMRef] = c.ID
+		}
+	}
+	for _, d := range *bom.Dependencies {
+		if d.Ref != mc.BOMRef {
+			continue
+		}
+		root := &DescribedRoot{ID: identity.ComputeID(Component{Name: mc.Name, PURL: mc.PackageURL, BOMRef: mc.BOMRef, Namespace: mc.Group}.ToIdentity())}
+		if d.Dependencies != nil {
+			for _, ref := range *d.Dependencies {
+				if id, ok := refToID[ref]; ok {
+					root.Deps = append(root.Deps, id)
+				}
+			}
+		}
+		return root // an explicit empty dependsOn is a known leaf root
+	}
+	return nil
 }
 
 func hasSyftLocation(c cdx.Component) bool {

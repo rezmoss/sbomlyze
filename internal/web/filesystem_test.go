@@ -808,7 +808,7 @@ func TestBuildFileIndexFromLocations_Stats(t *testing.T) {
 	}
 	compIndex := buildCompIndex(comps)
 
-	idx := buildFileIndexFromLocations(comps, compIndex)
+	idx := buildFileIndexFromLocations(comps, compIndex, nil)
 	if idx == nil {
 		t.Fatal("expected non-nil index")
 	}
