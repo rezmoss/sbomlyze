@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="sbomlyze" tests="4" failures="1" errors="0" time="0">
+  <testsuite name="SBOM Analysis" tests="4" failures="1" errors="0" time="0">
+    <testcase name="No Integrity Drift" classname="sbomlyze.security" time="0"></testcase>
+    <testcase name="No Owned File Drift" classname="sbomlyze.security" time="0">
+      <failure message="1 package changed owned files without a version change" type="OwnedFileDrift">scanelf 1.3.7-r2 @ /lib/apk/db/installed: 1 files</failure>
+    </testcase>
+    <testcase name="No Deep Transitive Dependencies" classname="sbomlyze.dependencies" time="0"></testcase>
+    <testcase name="SBOM Diff Summary" classname="sbomlyze.diff" time="0">
+      <system-out>added 0, removed 1, changed 12, file changes 30, drift: version 12, integrity 0, metadata 0</system-out>
+    </testcase>
+  </testsuite>
+</testsuites>

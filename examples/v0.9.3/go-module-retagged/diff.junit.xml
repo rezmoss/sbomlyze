@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="sbomlyze" tests="3" failures="1" errors="0" time="0">
+  <testsuite name="SBOM Analysis" tests="3" failures="1" errors="0" time="0">
+    <testcase name="No Integrity Drift" classname="sbomlyze.security" time="0">
+      <failure message="1 component has hash changes without version changes" type="IntegrityDrift">github.com/google/go-containerregistry v0.20.4 @ /go.mod: hash[go-h1]: h1:w/Fdj3ef046SdV/GJU69cCnreaLpqbTo1X9XPyHbkd4= -&gt; h1:wQ614GjDrt6MiV9fwIVBdJqmDuup3Fho6QfltIrnNSw=</failure>
+    </testcase>
+    <testcase name="No Deep Transitive Dependencies" classname="sbomlyze.dependencies" time="0"></testcase>
+    <testcase name="SBOM Diff Summary" classname="sbomlyze.diff" time="0">
+      <system-out>added 0, removed 0, changed 1, drift: version 0, integrity 1, metadata 0</system-out>
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
+  "$schema": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
   "version": "2.1.0",
   "runs": [
     {
@@ -16,10 +16,13 @@
                 "text": "Package digest changed without a version change"
               },
               "fullDescription": {
-                "text": ""
+                "text": "A package kept its identity, version and location but a digest of the same kind changed. This can mean the package was replaced, rebuilt without a version bump, or built in a different environment."
               },
               "defaultConfiguration": {
                 "level": "error"
+              },
+              "help": {
+                "text": "Compare the package artifact with a trusted copy and confirm the rebuild was intended before accepting the change. See https://github.com/rezmoss/sbomlyze#integrity-drift-security-signal"
               },
               "properties": {
                 "tags": [
@@ -35,10 +38,13 @@
                 "text": "Files owned by a package changed without a version change"
               },
               "fullDescription": {
-                "text": ""
+                "text": "A package kept its version while files it owns (per Syft or SPDX file data) were modified, added or removed."
               },
               "defaultConfiguration": {
                 "level": "error"
+              },
+              "help": {
+                "text": "Check whether the files were edited after installation or the package was rebuilt without a version bump. See https://github.com/rezmoss/sbomlyze#owned-file-drift-same-version-files-changed"
               },
               "properties": {
                 "tags": [
@@ -54,10 +60,13 @@
                 "text": "A new component was added to the SBOM"
               },
               "fullDescription": {
-                "text": ""
+                "text": "A component is present in the new SBOM but not in the baseline."
               },
               "defaultConfiguration": {
                 "level": "note"
+              },
+              "help": {
+                "text": "Confirm the new component is expected and acceptable for license and supply-chain policy."
               }
             },
             {
@@ -67,10 +76,13 @@
                 "text": "A component was removed from the SBOM"
               },
               "fullDescription": {
-                "text": ""
+                "text": "A component in the baseline SBOM is absent from the new SBOM."
               },
               "defaultConfiguration": {
                 "level": "note"
+              },
+              "help": {
+                "text": "Confirm the removal is intended; an unexpected removal can mean the generator missed it."
               }
             },
             {
@@ -80,10 +92,13 @@
                 "text": "Component version was updated"
               },
               "fullDescription": {
-                "text": ""
+                "text": "A component's version differs between the baseline and the new SBOM. The direction (upgrade, downgrade or unknown) follows the ecosystem's own version ordering."
               },
               "defaultConfiguration": {
                 "level": "note"
+              },
+              "help": {
+                "text": "Review downgrades and unknown-direction changes; upgrades are usually routine."
               }
             },
             {
@@ -93,10 +108,13 @@
                 "text": "New dependency introduced at depth 3 or greater"
               },
               "fullDescription": {
-                "text": ""
+                "text": "A dependency reachable only through three or more hops appeared in the dependency graph."
               },
               "defaultConfiguration": {
                 "level": "warning"
+              },
+              "help": {
+                "text": "Deep transitive dependencies are harder to audit; review how it is pulled in (the result lists the path)."
               },
               "properties": {
                 "tags": [
@@ -112,10 +130,13 @@
                 "text": "SBOM policy rule was violated"
               },
               "fullDescription": {
-                "text": ""
+                "text": "A rule in the sbomlyze policy file failed."
               },
               "defaultConfiguration": {
                 "level": "error"
+              },
+              "help": {
+                "text": "The message names the rule; see https://github.com/rezmoss/sbomlyze#policy-engine for each rule."
               }
             }
           ]
@@ -132,7 +153,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -151,7 +173,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -170,7 +193,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -189,7 +213,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -208,7 +233,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -227,7 +253,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -246,7 +273,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -265,7 +293,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -284,7 +313,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -303,7 +333,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -322,7 +353,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -341,7 +373,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -360,7 +393,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -379,7 +413,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -398,7 +433,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -417,7 +453,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -436,7 +473,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -455,7 +493,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -474,7 +513,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -493,7 +533,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -512,7 +553,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -531,7 +573,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -550,7 +593,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -569,7 +613,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -588,7 +633,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -607,7 +653,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -626,7 +673,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -645,7 +693,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -664,7 +713,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -683,7 +733,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -702,7 +753,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -721,7 +773,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -740,7 +793,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -759,7 +813,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -778,7 +833,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -797,7 +853,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -816,7 +873,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -835,7 +893,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -854,7 +913,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -873,7 +933,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -892,7 +953,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -911,7 +973,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -930,7 +993,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -949,7 +1013,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -968,7 +1033,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -987,7 +1053,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1006,7 +1073,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1025,7 +1093,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1044,7 +1113,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1063,7 +1133,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1082,7 +1153,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1101,7 +1173,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1120,7 +1193,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1139,7 +1213,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1158,7 +1233,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1177,7 +1253,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1196,7 +1273,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1215,7 +1293,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1234,7 +1313,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1253,7 +1333,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1272,7 +1353,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1291,7 +1373,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1310,7 +1393,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1329,7 +1413,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1348,7 +1433,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1367,7 +1453,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1386,7 +1473,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1405,7 +1493,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1424,7 +1513,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1443,7 +1533,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1462,7 +1553,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1481,7 +1573,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1500,7 +1593,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1519,7 +1613,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1538,7 +1633,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1557,7 +1653,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1576,7 +1673,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1595,7 +1693,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1614,7 +1713,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1633,7 +1733,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1652,7 +1753,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1671,7 +1773,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1690,7 +1793,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1709,7 +1813,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1728,7 +1833,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1747,7 +1853,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1766,7 +1873,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1785,7 +1893,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1804,7 +1913,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1823,7 +1933,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1842,7 +1953,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1861,7 +1973,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1880,7 +1993,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1899,7 +2013,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1918,7 +2033,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1937,7 +2053,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1956,7 +2073,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1975,7 +2093,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -1994,7 +2113,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2013,7 +2133,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2032,7 +2153,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2051,7 +2173,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2070,7 +2193,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2089,7 +2213,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2108,7 +2233,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2127,7 +2253,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2146,7 +2273,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2165,7 +2293,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2184,7 +2313,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2203,7 +2333,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2222,7 +2353,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2241,7 +2373,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2260,7 +2393,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2279,7 +2413,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2298,7 +2433,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2317,7 +2453,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2336,7 +2473,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2355,7 +2493,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2374,7 +2513,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2393,7 +2533,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2412,7 +2553,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2431,7 +2573,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2450,7 +2593,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2469,7 +2613,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2488,7 +2633,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2507,7 +2653,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2526,7 +2673,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2545,7 +2693,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2564,7 +2713,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2583,7 +2733,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2602,7 +2753,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2621,7 +2773,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2640,7 +2793,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2659,7 +2813,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2678,7 +2833,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2697,7 +2853,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2716,7 +2873,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2735,7 +2893,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2754,7 +2913,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2773,7 +2933,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2792,7 +2953,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2811,7 +2973,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2830,7 +2993,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2849,7 +3013,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2868,7 +3033,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2887,7 +3053,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2906,7 +3073,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2925,7 +3093,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2944,7 +3113,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2963,7 +3133,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -2982,7 +3153,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -3001,7 +3173,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -3020,7 +3193,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -3039,7 +3213,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -3058,7 +3233,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -3077,7 +3253,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -3096,7 +3273,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -3115,7 +3293,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -3134,7 +3313,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -3153,7 +3333,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -3172,7 +3353,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -3191,7 +3373,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -3210,7 +3393,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -3229,7 +3413,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -3248,7 +3433,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -3267,7 +3453,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -3286,7 +3473,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }
@@ -3305,7 +3493,8 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "node-20.18.0-alpine.syft.json"
+                  "uri": "node-20.18.0-alpine.syft.json",
+                  "uriBaseId": "%SRCROOT%"
                 }
               }
             }

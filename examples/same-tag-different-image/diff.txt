@@ -30,7 +30,7 @@ Key Findings:
   🔄 40 version upgrades (2 minor, 2 patch, 36 revision) among 150 shared packages
   🙈 Integrity drift checked only 1 of 110 same-version packages; the rest carry no comparable digest
   📄 960 file entries changed content: 906 in packages that changed version, 0 in same-version packages, 54 not owned by any package: /var/lib/dpkg/info/base-files.md5sums, /var/lib/dpkg/info/bash.md5sums, /var/lib/dpkg/info/ca-certificates.config, /var/lib/dpkg/info/ca-certificates.list, /var/lib/dpkg/info/ca-certificates.md5sums + 49 more
-  ℹ️ 1 version changes where every hashed owned file is byte-identical: gcc-12-base 12.2.0-14→12.2.0-14+deb12u1 (1 file)
+  ℹ️ 1 version change where every hashed owned file is byte-identical: gcc-12-base 12.2.0-14→12.2.0-14+deb12u1 (1 file)
   🔄 deb: 149 packages before and after (40 version changes)
 
 📊 Drift Summary:

@@ -24,12 +24,12 @@ Scan Context:
 
 Key Findings:
   🔄 Scanned index.docker.io/library/alpine changed: sha256:b58899f069c47216f6002a6850143dc6fae0d35eb8b0df9300bbe6327b9c2171 → sha256:c64c687cbea9300178b30c95835354e34c4e4febc4badfe27102879de0483b5e
-  📉 Inventory: -1 components (-6.7%), -3 files (-3.8%), -4 relationships (-4.2%)
+  📉 Inventory: -1 component (-6.7%), -3 files (-3.8%), -4 relationships (-4.2%)
   💻 OS changed: Alpine Linux v3.19 3.19.9 → Alpine Linux v3.20 3.20.10
   🔄 12 version upgrades (1 major, 4 minor, 3 patch, 4 revision) among 14 shared packages
   📄 25 file entries changed content: 23 in packages that changed version, 1 in same-version packages, 1 not owned by any package: /lib/apk/db/installed
-  ⚠️ 1 packages changed owned files without a version change: scanelf 1.3.7-r2 (modified /usr/bin/scanelf) — base OS changed (Alpine Linux v3.19 3.19.9 → Alpine Linux v3.20 3.20.10), so same-version rebuilds are expected
-  ℹ️ 1 version changes where every hashed owned file is byte-identical: alpine-baselayout 3.4.3-r2→3.6.5-r0 (10 files)
+  ⚠️ 1 package changed owned files without a version change: scanelf 1.3.7-r2 (modified /usr/bin/scanelf) — base OS changed (Alpine Linux v3.19 3.19.9 → Alpine Linux v3.20 3.20.10), so same-version rebuilds are expected
+  ℹ️ 1 version change where every hashed owned file is byte-identical: alpine-baselayout 3.4.3-r2→3.6.5-r0 (10 files)
   📜 License shift: permissive -1
 
 - Removed by type (up to 5 samples each):
@@ -40,12 +40,12 @@ Key Findings:
 📊 Drift Summary:
   📦 Version drift:   12 components
   📄 File changes:    25 file entries (not package drift)
-  ⚠️  Owned file drift: 1 packages (1 files changed without a version change)
+  ⚠️  Owned file drift: 1 package (1 file changed without a version change)
 
 - Removed (1):
   - libc-utils 0.7.2-r5
 
-⚠️  Owned file drift (1 packages, same version, files changed):
+⚠️  Owned file drift (1 package, same version, files changed):
   ! scanelf 1.3.7-r2 @ /lib/apk/db/installed
       modified /usr/bin/scanelf
 

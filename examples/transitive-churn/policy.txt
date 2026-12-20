@@ -16,7 +16,7 @@ Total Components:       63                        65
 Data Quality:
   PURL Coverage:        84.1%                     84.6%
   License Coverage:     0.0%                      0.0%
-  Hash Coverage:        0.0%                      0.0%
+  Hash Coverage:        77.8%                     78.5%
   CPE Coverage:         100.0%                    100.0%
 ======================================================================
 
@@ -206,14 +206,6 @@ Key Findings:
   ~ winapi-util @ /Cargo.lock
       version: 0.1.6 -> 0.1.9
       hash[cargo-checksum]: f29e6f9198ba0d26b4c9f07dbe6f9ed633e1f3d5b8b414090084349e46a52596 -> cf221c93e13a30d793f7645a0e7762c55d169dbb0a49671918a2319d289b10bb
-
-! Duplicates in first SBOM (2):
-  ! actions/checkout: [v4]
-  ! dtolnay/rust-toolchain: [master]
-
-! Duplicates in second SBOM (2):
-  ! actions/checkout: [v4]
-  ! dtolnay/rust-toolchain: [master]
 
 >> Added dependencies:
   pkg:cargo/cc: +[pkg:cargo/shlex]

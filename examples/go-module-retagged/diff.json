@@ -26,8 +26,8 @@
           "golang": 2
         },
         "without_license": 2,
-        "with_hashes": 0,
-        "without_hashes": 2,
+        "with_hashes": 2,
+        "without_hashes": 0,
         "total_dependencies": 0,
         "with_dependencies": 0,
         "duplicate_count": 0,
@@ -75,8 +75,8 @@
           "golang": 2
         },
         "without_license": 2,
-        "with_hashes": 0,
-        "without_hashes": 2,
+        "with_hashes": 2,
+        "without_hashes": 0,
         "total_dependencies": 0,
         "with_dependencies": 0,
         "duplicate_count": 0,

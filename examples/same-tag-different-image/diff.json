@@ -220,9 +220,9 @@
         },
         "license_categories": {
           "copyleft": 86,
-          "permissive": 33,
+          "permissive": 32,
           "public_domain": 1,
-          "unknown": 30
+          "unknown": 31
         },
         "with_cpes": 150,
         "without_cpes": 0,
@@ -450,9 +450,9 @@
         },
         "license_categories": {
           "copyleft": 86,
-          "permissive": 33,
+          "permissive": 32,
           "public_domain": 1,
-          "unknown": 30
+          "unknown": 31
         },
         "with_cpes": 150,
         "without_cpes": 0,
@@ -489,7 +489,7 @@
       },
       {
         "icon": "ℹ️",
-        "message": "1 version changes where every hashed owned file is byte-identical: gcc-12-base 12.2.0-14→12.2.0-14+deb12u1 (1 file)"
+        "message": "1 version change where every hashed owned file is byte-identical: gcc-12-base 12.2.0-14→12.2.0-14+deb12u1 (1 file)"
       },
       {
         "icon": "🔄",

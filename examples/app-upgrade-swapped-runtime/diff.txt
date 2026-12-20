@@ -920,12 +920,6 @@ Key Findings:
       version: 9.4.52.v20230823 -> 9.4.53.v20231009
       hash[SHA1]: 03b5b2977bb885a64cc307c89e09f7f12844b933 -> 4d20f6206eb7747293697c5f64c2dc5bf4bd54a4
 
-! Duplicates in second SBOM (1):
-  ! netty-tcnative-boringssl-static: [2.0.61.Final]
-
-++ New duplicate groups (1):
-  ++ netty-tcnative-boringssl-static: [2.0.61.Final]
-
 ⚠️  Identity Collisions (1):
   [hash_mismatch] pkg:maven/io.netty/netty-tcnative-boringssl-static
     - netty-tcnative-boringssl-static 2.0.61.Final

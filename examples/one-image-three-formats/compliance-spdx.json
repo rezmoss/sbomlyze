@@ -22,7 +22,7 @@
       },
       {
         "icon": "📜",
-        "message": "License profile: 22% permissive, 57% copyleft, 20% unknown"
+        "message": "License profile: 21% permissive, 57% copyleft, 21% unknown"
       },
       {
         "icon": "⚠️",
@@ -148,9 +148,9 @@
     "duplicate_count": 0,
     "license_categories": {
       "copyleft": 86,
-      "permissive": 33,
+      "permissive": 32,
       "public_domain": 1,
-      "unknown": 30
+      "unknown": 31
     },
     "with_cpes": 150,
     "without_cpes": 0,
@@ -346,11 +346,18 @@
     },
     "bsi_tr03183": {
       "standard": "BSI-TR-03183",
-      "score": 44,
+      "score": 40,
       "max_score": 100,
       "passed": 4,
-      "total": 9,
+      "total": 10,
       "checks": [
+        {
+          "id": "bsi-format",
+          "name": "SBOM Format",
+          "description": "BSI TR-03183-2 §4 requires CycloneDX 1.6 or higher, or SPDX 3.0.1 or higher, in JSON or XML",
+          "passed": false,
+          "details": "SPDX SPDX-2.3 (needs CycloneDX 1.6+ or SPDX 3.0.1+)"
+        },
         {
           "id": "bsi-name",
           "name": "Component Name",
@@ -382,9 +389,9 @@
         {
           "id": "bsi-license",
           "name": "Distribution Licences",
-          "description": "BSI TR-03183-2 §5.2.2 requires distribution licences, expressed as SPDX identifiers per §6.1",
+          "description": "BSI TR-03183-2 §5.2.2 requires distribution licences, expressed as SPDX identifiers per §6.1 (custom ids as LicenseRef-\u003centity\u003e-... or LicenseRef-scancode-...)",
           "passed": false,
-          "details": "149/150 components"
+          "details": "73/150 components"
         },
         {
           "id": "bsi-sha512",
@@ -416,6 +423,6 @@
         }
       ]
     },
-    "overall_score": 59
+    "overall_score": 58
   }
 }

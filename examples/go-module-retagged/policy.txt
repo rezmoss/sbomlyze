@@ -14,7 +14,7 @@ Total Components:       2                           2
 Data Quality:
   PURL Coverage:        100.0%                      100.0%
   License Coverage:     0.0%                        0.0%
-  Hash Coverage:        0.0%                        0.0%
+  Hash Coverage:        100.0%                      100.0%
   CPE Coverage:         100.0%                      100.0%
 ======================================================================
 
@@ -27,7 +27,7 @@ Key Findings:
   ⚠️ Integrity drift (1 total): 1 golang (review recommended)
 
 📊 Drift Summary:
-  ⚠️  Integrity drift: 1 components (hash changed without version change!)
+  ⚠️  Integrity drift: 1 component (hash changed without version change!)
 
 ~ Changed (1):
   ~ github.com/google/go-containerregistry @ /go.mod ⚠️  [INTEGRITY]

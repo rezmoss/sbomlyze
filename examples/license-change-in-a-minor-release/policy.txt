@@ -28,7 +28,7 @@ Key Findings:
   📜 License shift: permissive -1
 
 📊 Drift Summary:
-  📦 Version drift:   1 components
+  📦 Version drift:   1 component
 
 📄 Files added: 1, removed: 1
 

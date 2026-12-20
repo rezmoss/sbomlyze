@@ -7,7 +7,7 @@ Scan Context:
 Key Findings:
   📦 Dominated by deb: 149 of 150 packages (99.3%)
   📁 Top directories: /var/lib/dpkg (149), /usr/share/java (1)
-  📜 License profile: 22% permissive, 57% copyleft, 20% unknown
+  📜 License profile: 21% permissive, 57% copyleft, 21% unknown
   ⚠️ Low hash coverage: 0.7% (149 of 150 missing)
 
 📦 SBOM Statistics
@@ -89,15 +89,17 @@ Score: 64/100 (11/17 checks passed)
 
 🔴 BSI-TR-03183 Compliance
 ========================================
-Score: 44/100 (4/9 checks passed)
+Score: 40/100 (4/10 checks passed)
 
+  ❌ SBOM Format                    SPDX SPDX-2.3 (needs CycloneDX 1.6+ or SPDX 3.0.1+)
+     BSI TR-03183-2 §4 requires CycloneDX 1.6 or higher, or SPDX 3.0.1 or higher, in JSON or XML
   ✅ Component Name                 All 150 components
   ✅ Component Version              All 150 components
   ❌ Component Creator              74/150 components
      BSI TR-03183-2 §5.2.2 requires the creator of each component (email or URL contact)
   ✅ Unique Identifiers             All 150 components
-  ❌ Distribution Licences          149/150 components
-     BSI TR-03183-2 §5.2.2 requires distribution licences, expressed as SPDX identifiers per §6.1
+  ❌ Distribution Licences          73/150 components
+     BSI TR-03183-2 §5.2.2 requires distribution licences, expressed as SPDX identifiers per §6.1 (custom ids as LicenseRef-<entity>-... or LicenseRef-scancode-...)
   ❌ SHA-512 Hash                   0/150 components
      BSI TR-03183-2 §5.2.2 requires a SHA-512 checksum of each deployable component
   ❌ Dependency Relationship        148/150 components
@@ -106,4 +108,4 @@ Score: 44/100 (4/9 checks passed)
      BSI TR-03183-2 §5.2.1 requires the email address (or URL) of the SBOM creator — a tool name does not qualify
   ✅ SBOM Timestamp                 2026-11-09T01:24:49Z
 
-📊 Overall Compliance Score: 59/100
+📊 Overall Compliance Score: 58/100

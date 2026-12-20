@@ -24,14 +24,14 @@ Key Findings:
   📜 License shift: permissive -1
 
 📊 Drift Summary:
-  📦 Version drift:   1 components
+  📦 Version drift:   1 component
 
 📄 Files added: 1, removed: 1
 
 ~ Changed (1):
   ~ akka-actor_2.13 @ /akka-actor_2.13-2.7.0.jar
       version: 2.6.20 -> 2.7.0
-      licenses: [LicenseRef-https---www.apache.org-licenses-LICENSE-2.0.html-description-Apache-2.0] -> [LicenseRef-https---raw.githubusercontent.com-akka-akka-main-LICENSE-description-BUSL-1.1]
+      licenses: [LicenseRef-Apache-2.0] -> [LicenseRef-BUSL-1.1]
       hash[SHA1]: 8dc5a2cef5a428c7b159f44486bed14cc964a227 -> a62a62a0011bc7651a84addb23b23ef1c7b32a6a
 
 

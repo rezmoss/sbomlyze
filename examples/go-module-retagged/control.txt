@@ -14,7 +14,7 @@ Total Components:       296                           297
 Data Quality:
   PURL Coverage:        100.0%                        100.0%
   License Coverage:     0.3%                          0.3%
-  Hash Coverage:        0.0%                          0.0%
+  Hash Coverage:        99.3%                         99.3%
   CPE Coverage:         96.3%                         96.3%
 ======================================================================
 
@@ -24,9 +24,9 @@ Scan Context:
 
 Key Findings:
   🔄 Scanned index.docker.io/anchore/syft changed: sha256:b83763ae05df444f7f768655ce2ea6d7c2f8280d58f9bee221a69d2971d98883 → sha256:1fe67f9ac8c4c86cbc0075bda33b97a2a804500ee03d450a88721411e133068a
-  📈 Inventory: +1 components (0.3%), +1 relationships (0.3%)
+  📈 Inventory: +1 component (0.3%), +1 relationship (0.3%)
   🔄 33 version upgrades (1 major, 15 minor, 16 patch, 1 prerelease) among 295 shared packages
-  📄 1 file entries changed content (not package integrity drift): /syft
+  📄 1 file entry changed content (not package integrity drift): /syft
 
 + Added by type (up to 5 samples each):
   golang (2 total):
@@ -42,7 +42,7 @@ Key Findings:
 
 📊 Drift Summary:
   📦 Version drift:   33 components
-  📄 File changes:    1 file entries (not package drift)
+  📄 File changes:    1 file entry (not package drift)
 
 + Added (2):
   + github.com/apparentlymart/go-textseg/v17 v17.0.1

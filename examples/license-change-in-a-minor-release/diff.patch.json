@@ -1,21 +1,118 @@
 [
   {
-    "op": "replace",
-    "path": "/components/pkg:maven/com.typesafe.akka/akka-actor_2.13@/akka-actor_2.13-2.7.0.jar/version",
-    "value": "2.7.0"
+    "op": "remove",
+    "path": "/files/~1akka-actor_2.13-2.6.20.jar"
+  },
+  {
+    "op": "move",
+    "from": "/components/pkg:maven~1com.typesafe.akka~1akka-actor_2.13@2.6.20@~1akka-actor_2.13-2.6.20.jar",
+    "path": "/components/pkg:maven~1com.typesafe.akka~1akka-actor_2.13@2.7.0@~1akka-actor_2.13-2.7.0.jar"
   },
   {
     "op": "replace",
-    "path": "/components/pkg:maven/com.typesafe.akka/akka-actor_2.13@/akka-actor_2.13-2.7.0.jar/licenses",
+    "path": "/components/pkg:maven~1com.typesafe.akka~1akka-actor_2.13@2.7.0@~1akka-actor_2.13-2.7.0.jar/cpes",
+    "value": [
+      "cpe:2.3:a:com.typesafe.akka.actor:akka-actor-2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:com.typesafe.akka.actor:akka-actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:com.typesafe.akka.actor:akka_actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:com.typesafe.akka:akka-actor-2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:com.typesafe.akka:akka-actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:com.typesafe.akka:akka_actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka-actor-2.13:akka-actor-2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka-actor-2.13:akka-actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka-actor-2.13:akka_actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka-actor_2.13:akka-actor-2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka-actor_2.13:akka-actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka-actor_2.13:akka_actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka_actor_2.13:akka-actor-2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka_actor_2.13:akka-actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka_actor_2.13:akka_actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:lightbend-inc-:akka-actor-2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:lightbend-inc-:akka-actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:lightbend-inc-:akka_actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:lightbend_inc_:akka-actor-2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:lightbend_inc_:akka-actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:lightbend_inc_:akka_actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:com.typesafe.akka.actor:actor:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:com.typesafe.akka.actor:akka:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka-actor:akka-actor-2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka-actor:akka-actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka-actor:akka_actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka_actor:akka-actor-2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka_actor:akka-actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka_actor:akka_actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:typesafe:akka-actor-2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:typesafe:akka-actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:typesafe:akka_actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:com.typesafe.akka:actor:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:com.typesafe.akka:akka:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:actor:akka-actor-2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:actor:akka-actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:actor:akka_actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka-actor-2.13:actor:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka-actor_2.13:actor:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka_actor_2.13:actor:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka-actor-2.13:akka:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka-actor_2.13:akka:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka:akka-actor-2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka:akka-actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka:akka_actor_2.13:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka_actor_2.13:akka:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:lightbend-inc-:actor:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:lightbend_inc_:actor:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:lightbend-inc-:akka:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:lightbend_inc_:akka:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka-actor:actor:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka_actor:actor:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka-actor:akka:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka_actor:akka:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:typesafe:actor:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:typesafe:akka:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:actor:actor:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:actor:akka:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka:actor:2.7.0:*:*:*:*:*:*:*",
+      "cpe:2.3:a:akka:akka:2.7.0:*:*:*:*:*:*:*"
+    ]
+  },
+  {
+    "op": "replace",
+    "path": "/components/pkg:maven~1com.typesafe.akka~1akka-actor_2.13@2.7.0@~1akka-actor_2.13-2.7.0.jar/hashes",
+    "value": {
+      "SHA1": "a62a62a0011bc7651a84addb23b23ef1c7b32a6a"
+    }
+  },
+  {
+    "op": "replace",
+    "path": "/components/pkg:maven~1com.typesafe.akka~1akka-actor_2.13@2.7.0@~1akka-actor_2.13-2.7.0.jar/licenses",
     "value": [
       "https://raw.githubusercontent.com/akka/akka/main/LICENSE;description=BUSL-1.1"
     ]
   },
   {
     "op": "replace",
-    "path": "/components/pkg:maven/com.typesafe.akka/akka-actor_2.13@/akka-actor_2.13-2.7.0.jar/hashes",
+    "path": "/components/pkg:maven~1com.typesafe.akka~1akka-actor_2.13@2.7.0@~1akka-actor_2.13-2.7.0.jar/locations",
+    "value": [
+      "/akka-actor_2.13-2.7.0.jar"
+    ]
+  },
+  {
+    "op": "replace",
+    "path": "/components/pkg:maven~1com.typesafe.akka~1akka-actor_2.13@2.7.0@~1akka-actor_2.13-2.7.0.jar/purl",
+    "value": "pkg:maven/com.typesafe.akka/akka-actor_2.13@2.7.0"
+  },
+  {
+    "op": "replace",
+    "path": "/components/pkg:maven~1com.typesafe.akka~1akka-actor_2.13@2.7.0@~1akka-actor_2.13-2.7.0.jar/version",
+    "value": "2.7.0"
+  },
+  {
+    "op": "add",
+    "path": "/files/~1akka-actor_2.13-2.7.0.jar",
     "value": {
-      "SHA1": "a62a62a0011bc7651a84addb23b23ef1c7b32a6a"
+      "hashes": {
+        "sha1": "a62a62a0011bc7651a84addb23b23ef1c7b32a6a",
+        "sha256": "3b1699eda395de0ecc4f4afc69a79a08e96240e412503b476d0fb726a30350c6"
+      }
     }
   }
 ]

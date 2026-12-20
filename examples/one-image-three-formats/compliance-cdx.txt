@@ -8,23 +8,21 @@ Key Findings:
   💻 OS/Distro: Debian GNU/Linux 12 (bookworm) 12.12
   📦 Dominated by deb: 149 of 150 packages (99.3%)
   📁 Top directories: /var/lib/dpkg (149), /usr/share/java (1)
-  📜 License profile: 22% permissive, 57% copyleft, 20% unknown
+  📜 License profile: 21% permissive, 57% copyleft, 21% unknown
   ⚠️ Low hash coverage: 0.0% (150 of 150 missing)
 
 📦 SBOM Statistics
 ==================
 
-Total Components: 3866
+Total Components: 150
 
 By Package Type:
   deb          149
-  file         3715
   maven        1
-  operating-system 1
 
 Licenses:
   With license:    149
-  Without license: 3717
+  Without license: 1
 
   Top Licenses:
     GPL-2.0-only                   66
@@ -40,8 +38,8 @@ Licenses:
     ... and 161 more
 
 Integrity:
-  With hashes:    3715
-  Without hashes: 151
+  With hashes:    0
+  Without hashes: 150
 
 Dependencies:
   Components with deps: 140
@@ -92,17 +90,18 @@ Score: 52/100 (9/17 checks passed)
   ✅ SBOM Tool Version              1.56.0
   ✅ SBOM Version                   1
 
-🔴 BSI-TR-03183 Compliance
+🟠 BSI-TR-03183 Compliance
 ========================================
-Score: 44/100 (4/9 checks passed)
+Score: 50/100 (5/10 checks passed)
 
+  ✅ SBOM Format                    CycloneDX 1.7
   ✅ Component Name                 All 150 components
   ✅ Component Version              All 150 components
   ❌ Component Creator              149/150 components
      BSI TR-03183-2 §5.2.2 requires the creator of each component (email or URL contact)
   ✅ Unique Identifiers             All 150 components
   ❌ Distribution Licences          48/150 components
-     BSI TR-03183-2 §5.2.2 requires distribution licences, expressed as SPDX identifiers per §6.1
+     BSI TR-03183-2 §5.2.2 requires distribution licences, expressed as SPDX identifiers per §6.1 (custom ids as LicenseRef-<entity>-... or LicenseRef-scancode-...)
   ❌ SHA-512 Hash                   0/150 components
      BSI TR-03183-2 §5.2.2 requires a SHA-512 checksum of each deployable component
   ❌ Dependency Relationship        148/150 components
@@ -111,4 +110,4 @@ Score: 44/100 (4/9 checks passed)
      BSI TR-03183-2 §5.2.1 requires the email address (or URL) of the SBOM creator — a tool name does not qualify
   ✅ SBOM Timestamp                 2026-11-08T20:24:45-05:00
 
-📊 Overall Compliance Score: 55/100
+📊 Overall Compliance Score: 57/100

@@ -29,7 +29,7 @@
       },
       {
         "icon": "📜",
-        "message": "License profile: 22% permissive, 57% copyleft, 20% unknown"
+        "message": "License profile: 21% permissive, 57% copyleft, 21% unknown"
       },
       {
         "icon": "⚠️",
@@ -38,12 +38,10 @@
     ]
   },
   "stats": {
-    "total_components": 3866,
+    "total_components": 150,
     "by_type": {
       "deb": 149,
-      "file": 3715,
-      "maven": 1,
-      "operating-system": 1
+      "maven": 1
     },
     "by_license": {
       "Apache-2.0": 13,
@@ -218,22 +216,22 @@
       "sha256:e00e6a86c598f9e24ced0180a70a5f2f2e45e133d93adf2b17ce8a06ce4b1b51": 2,
       "sha256:fd7e4aae7e7b05f217bcf2d02322825c360e66c52c4c2f1b28d784d6297a1c23": 1
     },
-    "without_license": 3717,
-    "with_hashes": 3715,
-    "without_hashes": 151,
+    "without_license": 1,
+    "with_hashes": 0,
+    "without_hashes": 150,
     "total_dependencies": 400,
     "with_dependencies": 140,
     "duplicate_count": 0,
     "license_categories": {
       "copyleft": 86,
-      "permissive": 33,
+      "permissive": 32,
       "public_domain": 1,
-      "unknown": 3746
+      "unknown": 31
     },
     "with_cpes": 150,
-    "without_cpes": 3716,
+    "without_cpes": 0,
     "with_purl": 150,
-    "without_purl": 3716
+    "without_purl": 0
   },
   "compliance": {
     "ntia": {
@@ -424,11 +422,18 @@
     },
     "bsi_tr03183": {
       "standard": "BSI-TR-03183",
-      "score": 44,
+      "score": 50,
       "max_score": 100,
-      "passed": 4,
-      "total": 9,
+      "passed": 5,
+      "total": 10,
       "checks": [
+        {
+          "id": "bsi-format",
+          "name": "SBOM Format",
+          "description": "BSI TR-03183-2 §4 requires CycloneDX 1.6 or higher, or SPDX 3.0.1 or higher, in JSON or XML",
+          "passed": true,
+          "details": "CycloneDX 1.7"
+        },
         {
           "id": "bsi-name",
           "name": "Component Name",
@@ -460,7 +465,7 @@
         {
           "id": "bsi-license",
           "name": "Distribution Licences",
-          "description": "BSI TR-03183-2 §5.2.2 requires distribution licences, expressed as SPDX identifiers per §6.1",
+          "description": "BSI TR-03183-2 §5.2.2 requires distribution licences, expressed as SPDX identifiers per §6.1 (custom ids as LicenseRef-\u003centity\u003e-... or LicenseRef-scancode-...)",
           "passed": false,
           "details": "48/150 components"
         },
@@ -494,6 +499,6 @@
         }
       ]
     },
-    "overall_score": 55
+    "overall_score": 57
   }
 }

@@ -12,7 +12,7 @@ Key Findings:
   📂 3,715 files tracked on filesystem
   🔗 Relationships: 3,543 containment + 400 dependency
   📁 Top directories: /var/lib/dpkg (149), /usr/share/java (1)
-  📜 License profile: 22% permissive, 57% copyleft, 20% unknown
+  📜 License profile: 21% permissive, 57% copyleft, 21% unknown
   ⚠️ Low hash coverage: 0.7% (149 of 150 missing)
   🔍 Top catalogers: dpkg-db-cataloger (149), java-archive-cataloger (1)
 
@@ -100,15 +100,17 @@ Score: 41/100 (7/17 checks passed)
 
 🔴 BSI-TR-03183 Compliance
 ========================================
-Score: 33/100 (3/9 checks passed)
+Score: 30/100 (3/10 checks passed)
 
+  ❌ SBOM Format                    Syft JSON 16.1.12 (needs CycloneDX 1.6+ or SPDX 3.0.1+)
+     BSI TR-03183-2 §4 requires CycloneDX 1.6 or higher, or SPDX 3.0.1 or higher, in JSON or XML
   ✅ Component Name                 All 150 components
   ✅ Component Version              All 150 components
   ❌ Component Creator              149/150 components
      BSI TR-03183-2 §5.2.2 requires the creator of each component (email or URL contact)
   ✅ Unique Identifiers             All 150 components
   ❌ Distribution Licences          48/150 components
-     BSI TR-03183-2 §5.2.2 requires distribution licences, expressed as SPDX identifiers per §6.1
+     BSI TR-03183-2 §5.2.2 requires distribution licences, expressed as SPDX identifiers per §6.1 (custom ids as LicenseRef-<entity>-... or LicenseRef-scancode-...)
   ❌ SHA-512 Hash                   0/150 components
      BSI TR-03183-2 §5.2.2 requires a SHA-512 checksum of each deployable component
   ❌ Dependency Relationship        148/150 components
@@ -118,4 +120,4 @@ Score: 33/100 (3/9 checks passed)
   ❌ SBOM Timestamp                 missing
      BSI TR-03183-2 §5.2.1 requires the date/time of SBOM compilation
 
-📊 Overall Compliance Score: 43/100
+📊 Overall Compliance Score: 42/100

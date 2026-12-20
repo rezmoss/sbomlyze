@@ -32,11 +32,11 @@ Key Findings:
   🔄 99 version upgrades (14 major, 35 minor, 46 patch, 4 revision) among 206 shared packages
   🙈 Integrity drift checked only 0 of 105 same-version packages; the rest carry no comparable digest
   📄 114 file entries changed content: 26 in packages that changed version, 1 in same-version packages, 87 not owned by any package: /lib/apk/db/installed, /usr/local/bin/node, /usr/local/lib/node_modules/corepack/package.json, /usr/local/lib/node_modules/npm/node_modules/@npmcli/agent/package.json, /usr/local/lib/node_modules/npm/node_modules/@npmcli/arborist/package.json + 82 more
-  ⚠️ 1 packages changed owned files without a version change: scanelf 1.3.7-r2 (modified /usr/bin/scanelf) — base OS changed (Alpine Linux v3.19 3.19.1 → Alpine Linux v3.20 3.20.3), so same-version rebuilds are expected
-  ℹ️ 1 version changes where every hashed owned file is byte-identical: alpine-baselayout 3.4.3-r2→3.6.5-r0 (10 files)
+  ⚠️ 1 package changed owned files without a version change: scanelf 1.3.7-r2 (modified /usr/bin/scanelf) — base OS changed (Alpine Linux v3.19 3.19.1 → Alpine Linux v3.20 3.20.3), so same-version rebuilds are expected
+  ℹ️ 1 version change where every hashed owned file is byte-identical: alpine-baselayout 3.4.3-r2→3.6.5-r0 (10 files)
   📁 98.0% of removed packages are npm, concentrated in /usr/local/lib
   📁 Top removal areas: /usr/local/lib (50), /lib/apk/db (1)
-  📜 License shift: permissive -37
+  📜 License shift: permissive -36
 
 + Added by type (up to 5 samples each):
   npm (15 total):
@@ -72,7 +72,7 @@ Key Findings:
 📊 Drift Summary:
   📦 Version drift:   101 components
   📄 File changes:    114 file entries (not package drift)
-  ⚠️  Owned file drift: 1 packages (1 files changed without a version change)
+  ⚠️  Owned file drift: 1 package (1 file changed without a version change)
 
 + Added (15):
   + @npmcli/redact 2.0.1
@@ -144,7 +144,7 @@ Key Findings:
   - wcwidth 1.0.1
   - wide-align 1.1.5
 
-⚠️  Owned file drift (1 packages, same version, files changed):
+⚠️  Owned file drift (1 package, same version, files changed):
   ! scanelf 1.3.7-r2 @ /lib/apk/db/installed
       modified /usr/bin/scanelf
 
