@@ -40,8 +40,18 @@
   },
   {
     "op": "replace",
+    "path": "/components/pkg:apk/libcrypto3@/lib/apk/db/installed/supplier",
+    "value": "Natanael Copa \u003cncopa@alpinelinux.org\u003e"
+  },
+  {
+    "op": "replace",
     "path": "/components/pkg:apk/libssl3@/lib/apk/db/installed/version",
     "value": "3.3.7-r0"
+  },
+  {
+    "op": "replace",
+    "path": "/components/pkg:apk/libssl3@/lib/apk/db/installed/supplier",
+    "value": "Natanael Copa \u003cncopa@alpinelinux.org\u003e"
   },
   {
     "op": "replace",
@@ -50,8 +60,18 @@
   },
   {
     "op": "replace",
+    "path": "/components/pkg:apk/musl@/lib/apk/db/installed/supplier",
+    "value": "Natanael Copa \u003cncopa@alpinelinux.org\u003e"
+  },
+  {
+    "op": "replace",
     "path": "/components/pkg:apk/musl-utils@/lib/apk/db/installed/version",
     "value": "1.2.5-r3"
+  },
+  {
+    "op": "replace",
+    "path": "/components/pkg:apk/musl-utils@/lib/apk/db/installed/supplier",
+    "value": "Natanael Copa \u003cncopa@alpinelinux.org\u003e"
   },
   {
     "op": "replace",

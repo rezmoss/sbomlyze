@@ -93,12 +93,16 @@ Key Findings:
       version: 20250911-r0 -> 20260413-r0
   ~ libcrypto3 @ /lib/apk/db/installed
       version: 3.1.8-r1 -> 3.3.7-r0
+      supplier: "Ariadne Conill <ariadne@dereferenced.org>" -> "Natanael Copa <ncopa@alpinelinux.org>"
   ~ libssl3 @ /lib/apk/db/installed
       version: 3.1.8-r1 -> 3.3.7-r0
+      supplier: "Ariadne Conill <ariadne@dereferenced.org>" -> "Natanael Copa <ncopa@alpinelinux.org>"
   ~ musl @ /lib/apk/db/installed
       version: 1.2.4_git20230717-r5 -> 1.2.5-r3
+      supplier: "Timo Teräs <timo.teras@iki.fi>" -> "Natanael Copa <ncopa@alpinelinux.org>"
   ~ musl-utils @ /lib/apk/db/installed
       version: 1.2.4_git20230717-r5 -> 1.2.5-r3
+      supplier: "Timo Teräs <timo.teras@iki.fi>" -> "Natanael Copa <ncopa@alpinelinux.org>"
   ~ ssl_client @ /lib/apk/db/installed
       version: 1.36.1-r20 -> 1.36.1-r31
   ~ zlib @ /lib/apk/db/installed

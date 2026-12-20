@@ -26,12 +26,12 @@
 ### Key Findings
 
 - 🔄 Scanned index.docker.io/library/zookeeper changed: sha256:34e7ff9583a84592fc28a0f19e2c2e55c444a6b22d1d6b3a65b0c167a40d464a → sha256:7b775af48b8853b2c9868f438a065db9e1f86b15a4e00ce94898930ff24aad69
-- 📈 Inventory: +7 components (3.7%), -4 files (-0.1%), -4 relationships (-0.1%)
+- 📈 Inventory: +7 components \(3.7%\), -4 files \(-0.1%\), -4 relationships \(-0.1%\)
 - 💻 OS changed: Ubuntu 22.04.4 LTS → Ubuntu 22.04.5 LTS
-- 🔄 59 version upgrades (3 major, 3 minor, 23 patch, 30 revision) among 187 shared packages
+- 🔄 59 version upgrades \(3 major, 3 minor, 23 patch, 30 revision\) among 187 shared packages
 - 🙈 Integrity drift checked only 0 of 112 same-version packages; the rest carry no comparable digest
 - 📄 695 file entries changed content: 652 in packages that changed version, 0 in same-version packages, 43 not owned by any package: /var/lib/dpkg/info/apt.md5sums, /var/lib/dpkg/info/apt.shlibs, /var/lib/dpkg/info/base-files.md5sums, /var/lib/dpkg/info/bash.md5sums, /var/lib/dpkg/info/bash.postinst + 38 more
-- 🔄 deb: 148 packages before and after (36 version changes)
+- 🔄 deb: 148 packages before and after \(36 version changes\)
 - 📜 License shift: permissive +7
 
 <details>
@@ -41,11 +41,11 @@
 
 | Name | Version | Location |
 |------|---------|----------|
-| netty-tcnative-boringssl-static | 2.0.61.Final | /apache-zookeeper-3.9.2-bin/lib/netty-tcnative-boringssl-static-2.0.61.Final-osx-x86_64.jar |
-| netty-tcnative-boringssl-static | 2.0.61.Final | /apache-zookeeper-3.9.2-bin/lib/netty-tcnative-boringssl-static-2.0.61.Final-osx-aarch_64.jar |
+| netty-tcnative-boringssl-static | 2.0.61.Final | /apache-zookeeper-3.9.2-bin/lib/netty-tcnative-boringssl-static-2.0.61.Final-osx-x86\_64.jar |
+| netty-tcnative-boringssl-static | 2.0.61.Final | /apache-zookeeper-3.9.2-bin/lib/netty-tcnative-boringssl-static-2.0.61.Final-osx-aarch\_64.jar |
 | netty-tcnative-boringssl-static | 2.0.61.Final | /apache-zookeeper-3.9.2-bin/lib/netty-tcnative-boringssl-static-2.0.61.Final.jar |
-| netty-tcnative-boringssl-static | 2.0.61.Final | /apache-zookeeper-3.9.2-bin/lib/netty-tcnative-boringssl-static-2.0.61.Final-linux-x86_64.jar |
-| netty-tcnative-boringssl-static | 2.0.61.Final | /apache-zookeeper-3.9.2-bin/lib/netty-tcnative-boringssl-static-2.0.61.Final-windows-x86_64.jar |
+| netty-tcnative-boringssl-static | 2.0.61.Final | /apache-zookeeper-3.9.2-bin/lib/netty-tcnative-boringssl-static-2.0.61.Final-linux-x86\_64.jar |
+| netty-tcnative-boringssl-static | 2.0.61.Final | /apache-zookeeper-3.9.2-bin/lib/netty-tcnative-boringssl-static-2.0.61.Final-windows-x86\_64.jar |
 
 *...and 2 more*
 
@@ -98,9 +98,9 @@
 | commons-io | 2.11.0 | /apache-zookeeper-3.8.3-bin/lib/commons-io-2.11.0.jar | /apache-zookeeper-3.9.2-bin/lib/commons-io-2.11.0.jar |
 | metrics-core | 4.1.12.1 | /apache-zookeeper-3.8.3-bin/lib/metrics-core-4.1.12.1.jar | /apache-zookeeper-3.9.2-bin/lib/metrics-core-4.1.12.1.jar |
 | simpleclient | 0.9.0 | /apache-zookeeper-3.8.3-bin/lib/simpleclient-0.9.0.jar | /apache-zookeeper-3.9.2-bin/lib/simpleclient-0.9.0.jar |
-| simpleclient_common | 0.9.0 | /apache-zookeeper-3.8.3-bin/lib/simpleclient_common-0.9.0.jar | /apache-zookeeper-3.9.2-bin/lib/simpleclient_common-0.9.0.jar |
-| simpleclient_hotspot | 0.9.0 | /apache-zookeeper-3.8.3-bin/lib/simpleclient_hotspot-0.9.0.jar | /apache-zookeeper-3.9.2-bin/lib/simpleclient_hotspot-0.9.0.jar |
-| simpleclient_servlet | 0.9.0 | /apache-zookeeper-3.8.3-bin/lib/simpleclient_servlet-0.9.0.jar | /apache-zookeeper-3.9.2-bin/lib/simpleclient_servlet-0.9.0.jar |
+| simpleclient\_common | 0.9.0 | /apache-zookeeper-3.8.3-bin/lib/simpleclient\_common-0.9.0.jar | /apache-zookeeper-3.9.2-bin/lib/simpleclient\_common-0.9.0.jar |
+| simpleclient\_hotspot | 0.9.0 | /apache-zookeeper-3.8.3-bin/lib/simpleclient\_hotspot-0.9.0.jar | /apache-zookeeper-3.9.2-bin/lib/simpleclient\_hotspot-0.9.0.jar |
+| simpleclient\_servlet | 0.9.0 | /apache-zookeeper-3.8.3-bin/lib/simpleclient\_servlet-0.9.0.jar | /apache-zookeeper-3.9.2-bin/lib/simpleclient\_servlet-0.9.0.jar |
 | javax.servlet-api | 3.1.0 | /apache-zookeeper-3.8.3-bin/lib/javax.servlet-api-3.1.0.jar | /apache-zookeeper-3.9.2-bin/lib/javax.servlet-api-3.1.0.jar |
 | jline | 2.14.6 | /apache-zookeeper-3.8.3-bin/lib/jline-2.14.6.jar | /apache-zookeeper-3.9.2-bin/lib/jline-2.14.6.jar |
 | audience-annotations | 0.12.0 | /apache-zookeeper-3.8.3-bin/lib/audience-annotations-0.12.0.jar | /apache-zookeeper-3.9.2-bin/lib/audience-annotations-0.12.0.jar |
@@ -820,7 +820,7 @@
 | base-files @ /var/lib/dpkg/status | 12ubuntu4.6 | 12ubuntu4.7 | 📦 Version |
 | bash @ /var/lib/dpkg/status | 5.1-6ubuntu1 | 5.1-6ubuntu1.1 | 📦 Version |
 | bsdutils @ /var/lib/dpkg/status | 1:2.37.2-4ubuntu3 | 1:2.37.2-4ubuntu3.4 | 📦 Version |
-| ca-certificates @ /var/lib/dpkg/status | 20230311ubuntu0.22.04.1 | 20240203~22.04.1 | 📦 Version |
+| ca-certificates @ /var/lib/dpkg/status | 20230311ubuntu0.22.04.1 | 20240203\~22.04.1 | 📦 Version |
 | coreutils @ /var/lib/dpkg/status | 8.32-4.1ubuntu1.1 | 8.32-4.1ubuntu1.2 | 📦 Version |
 | curl @ /var/lib/dpkg/status | 7.81.0-1ubuntu1.15 | 7.81.0-1ubuntu1.18 | 📦 Version |
 | dpkg @ /var/lib/dpkg/status | 1.21.1ubuntu2.2 | 1.21.1ubuntu2.3 | 📦 Version |
@@ -862,7 +862,7 @@
 | netty-resolver @ /apache-zookeeper-3.9.2-bin/lib/netty-resolver-4.1.105.Final.jar | 4.1.94.Final | 4.1.105.Final | 📦 Version |
 | netty-transport @ /apache-zookeeper-3.9.2-bin/lib/netty-transport-4.1.105.Final.jar | 4.1.94.Final | 4.1.105.Final | 📦 Version |
 | netty-transport-classes-epoll @ /apache-zookeeper-3.9.2-bin/lib/netty-transport-classes-epoll-4.1.105.Final.jar | 4.1.94.Final | 4.1.105.Final | 📦 Version |
-| netty-transport-native-epoll @ /apache-zookeeper-3.9.2-bin/lib/netty-transport-native-epoll-4.1.105.Final-linux-x86_64.jar | 4.1.94.Final | 4.1.105.Final | 📦 Version |
+| netty-transport-native-epoll @ /apache-zookeeper-3.9.2-bin/lib/netty-transport-native-epoll-4.1.105.Final-linux-x86\_64.jar | 4.1.94.Final | 4.1.105.Final | 📦 Version |
 | netty-transport-native-unix-common @ /apache-zookeeper-3.9.2-bin/lib/netty-transport-native-unix-common-4.1.105.Final.jar | 4.1.94.Final | 4.1.105.Final | 📦 Version |
 | jrt-fs @ /opt/java/openjdk/lib/jrt-fs.jar | 11.0.22 | 17.0.13 | 📦 Version |
 | zookeeper @ /apache-zookeeper-3.9.2-bin/lib/zookeeper-3.9.2.jar | 3.8.3 | 3.9.2 | 📦 Version |
@@ -879,5 +879,5 @@
 </details>
 
 ---
-*Generated by [sbomlyze](https://github.com/rezmoss/sbomlyze) at 2026-12-20T13:33:12Z*
+*Generated by [sbomlyze](https://github.com/rezmoss/sbomlyze) at 2026-12-20T16:00:13Z*
 

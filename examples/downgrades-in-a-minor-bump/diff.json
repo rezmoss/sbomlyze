@@ -4224,7 +4224,8 @@
           ]
         },
         "changes": [
-          "version: 3.1.4-r5 -\u003e 3.3.2-r0"
+          "version: 3.1.4-r5 -\u003e 3.3.2-r0",
+          "supplier: \"Ariadne Conill \u003cariadne@dereferenced.org\u003e\" -\u003e \"Natanael Copa \u003cncopa@alpinelinux.org\u003e\""
         ],
         "drift": {
           "type": "version",
@@ -4362,7 +4363,8 @@
           ]
         },
         "changes": [
-          "version: 3.1.4-r5 -\u003e 3.3.2-r0"
+          "version: 3.1.4-r5 -\u003e 3.3.2-r0",
+          "supplier: \"Ariadne Conill \u003cariadne@dereferenced.org\u003e\" -\u003e \"Natanael Copa \u003cncopa@alpinelinux.org\u003e\""
         ],
         "drift": {
           "type": "version",
@@ -4492,7 +4494,8 @@
           ]
         },
         "changes": [
-          "version: 1.2.4_git20230717-r4 -\u003e 1.2.5-r0"
+          "version: 1.2.4_git20230717-r4 -\u003e 1.2.5-r0",
+          "supplier: \"Timo Teräs \u003ctimo.teras@iki.fi\u003e\" -\u003e \"Natanael Copa \u003cncopa@alpinelinux.org\u003e\""
         ],
         "drift": {
           "type": "version",
@@ -4573,7 +4576,8 @@
           ]
         },
         "changes": [
-          "version: 1.2.4_git20230717-r4 -\u003e 1.2.5-r0"
+          "version: 1.2.4_git20230717-r4 -\u003e 1.2.5-r0",
+          "supplier: \"Timo Teräs \u003ctimo.teras@iki.fi\u003e\" -\u003e \"Natanael Copa \u003cncopa@alpinelinux.org\u003e\""
         ],
         "drift": {
           "type": "version",

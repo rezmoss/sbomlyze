@@ -600,6 +600,86 @@
     }
   },
   {
+    "op": "move",
+    "path": "/components/pkg:maven/com.fasterxml.jackson.core/jackson-annotations@/apache-zookeeper-3.9.2-bin/lib/jackson-annotations-2.15.2.jar",
+    "from": "/components/pkg:maven/com.fasterxml.jackson.core/jackson-annotations@/apache-zookeeper-3.8.3-bin/lib/jackson-annotations-2.15.2.jar"
+  },
+  {
+    "op": "move",
+    "path": "/components/pkg:maven/com.fasterxml.jackson.core/jackson-core@/apache-zookeeper-3.9.2-bin/lib/jackson-core-2.15.2.jar",
+    "from": "/components/pkg:maven/com.fasterxml.jackson.core/jackson-core@/apache-zookeeper-3.8.3-bin/lib/jackson-core-2.15.2.jar"
+  },
+  {
+    "op": "move",
+    "path": "/components/pkg:maven/com.fasterxml.jackson.core/jackson-databind@/apache-zookeeper-3.9.2-bin/lib/jackson-databind-2.15.2.jar",
+    "from": "/components/pkg:maven/com.fasterxml.jackson.core/jackson-databind@/apache-zookeeper-3.8.3-bin/lib/jackson-databind-2.15.2.jar"
+  },
+  {
+    "op": "move",
+    "path": "/components/pkg:maven/commons-cli/commons-cli@/apache-zookeeper-3.9.2-bin/lib/commons-cli-1.5.0.jar",
+    "from": "/components/pkg:maven/commons-cli/commons-cli@/apache-zookeeper-3.8.3-bin/lib/commons-cli-1.5.0.jar"
+  },
+  {
+    "op": "move",
+    "path": "/components/pkg:maven/commons-io/commons-io@/apache-zookeeper-3.9.2-bin/lib/commons-io-2.11.0.jar",
+    "from": "/components/pkg:maven/commons-io/commons-io@/apache-zookeeper-3.8.3-bin/lib/commons-io-2.11.0.jar"
+  },
+  {
+    "op": "move",
+    "path": "/components/pkg:maven/io.dropwizard.metrics/metrics-core@/apache-zookeeper-3.9.2-bin/lib/metrics-core-4.1.12.1.jar",
+    "from": "/components/pkg:maven/io.dropwizard.metrics/metrics-core@/apache-zookeeper-3.8.3-bin/lib/metrics-core-4.1.12.1.jar"
+  },
+  {
+    "op": "move",
+    "path": "/components/pkg:maven/io.prometheus/simpleclient@/apache-zookeeper-3.9.2-bin/lib/simpleclient-0.9.0.jar",
+    "from": "/components/pkg:maven/io.prometheus/simpleclient@/apache-zookeeper-3.8.3-bin/lib/simpleclient-0.9.0.jar"
+  },
+  {
+    "op": "move",
+    "path": "/components/pkg:maven/io.prometheus/simpleclient_common@/apache-zookeeper-3.9.2-bin/lib/simpleclient_common-0.9.0.jar",
+    "from": "/components/pkg:maven/io.prometheus/simpleclient_common@/apache-zookeeper-3.8.3-bin/lib/simpleclient_common-0.9.0.jar"
+  },
+  {
+    "op": "move",
+    "path": "/components/pkg:maven/io.prometheus/simpleclient_hotspot@/apache-zookeeper-3.9.2-bin/lib/simpleclient_hotspot-0.9.0.jar",
+    "from": "/components/pkg:maven/io.prometheus/simpleclient_hotspot@/apache-zookeeper-3.8.3-bin/lib/simpleclient_hotspot-0.9.0.jar"
+  },
+  {
+    "op": "move",
+    "path": "/components/pkg:maven/io.prometheus/simpleclient_servlet@/apache-zookeeper-3.9.2-bin/lib/simpleclient_servlet-0.9.0.jar",
+    "from": "/components/pkg:maven/io.prometheus/simpleclient_servlet@/apache-zookeeper-3.8.3-bin/lib/simpleclient_servlet-0.9.0.jar"
+  },
+  {
+    "op": "move",
+    "path": "/components/pkg:maven/javax.servlet/javax.servlet-api@/apache-zookeeper-3.9.2-bin/lib/javax.servlet-api-3.1.0.jar",
+    "from": "/components/pkg:maven/javax.servlet/javax.servlet-api@/apache-zookeeper-3.8.3-bin/lib/javax.servlet-api-3.1.0.jar"
+  },
+  {
+    "op": "move",
+    "path": "/components/pkg:maven/jline/jline@/apache-zookeeper-3.9.2-bin/lib/jline-2.14.6.jar",
+    "from": "/components/pkg:maven/jline/jline@/apache-zookeeper-3.8.3-bin/lib/jline-2.14.6.jar"
+  },
+  {
+    "op": "move",
+    "path": "/components/pkg:maven/org.apache.yetus/audience-annotations@/apache-zookeeper-3.9.2-bin/lib/audience-annotations-0.12.0.jar",
+    "from": "/components/pkg:maven/org.apache.yetus/audience-annotations@/apache-zookeeper-3.8.3-bin/lib/audience-annotations-0.12.0.jar"
+  },
+  {
+    "op": "move",
+    "path": "/components/pkg:maven/org.jctools/jctools-core@/apache-zookeeper-3.9.2-bin/lib/netty-common-4.1.105.Final.jar",
+    "from": "/components/pkg:maven/org.jctools/jctools-core@/apache-zookeeper-3.8.3-bin/lib/netty-common-4.1.94.Final.jar"
+  },
+  {
+    "op": "move",
+    "path": "/components/pkg:maven/org.slf4j/slf4j-api@/apache-zookeeper-3.9.2-bin/lib/slf4j-api-1.7.30.jar",
+    "from": "/components/pkg:maven/org.slf4j/slf4j-api@/apache-zookeeper-3.8.3-bin/lib/slf4j-api-1.7.30.jar"
+  },
+  {
+    "op": "move",
+    "path": "/components/pkg:maven/org.xerial.snappy/snappy-java@/apache-zookeeper-3.9.2-bin/lib/snappy-java-1.1.10.5.jar",
+    "from": "/components/pkg:maven/org.xerial.snappy/snappy-java@/apache-zookeeper-3.8.3-bin/lib/snappy-java-1.1.10.5.jar"
+  },
+  {
     "op": "replace",
     "path": "/components/pkg:deb/apt@/var/lib/dpkg/status/version",
     "value": "2.4.13"
@@ -1047,86 +1127,6 @@
     "value": {
       "SHA1": "4d20f6206eb7747293697c5f64c2dc5bf4bd54a4"
     }
-  },
-  {
-    "op": "move",
-    "path": "/components/pkg:maven/com.fasterxml.jackson.core/jackson-annotations@/apache-zookeeper-3.9.2-bin/lib/jackson-annotations-2.15.2.jar",
-    "from": "/components/pkg:maven/com.fasterxml.jackson.core/jackson-annotations@/apache-zookeeper-3.8.3-bin/lib/jackson-annotations-2.15.2.jar"
-  },
-  {
-    "op": "move",
-    "path": "/components/pkg:maven/com.fasterxml.jackson.core/jackson-core@/apache-zookeeper-3.9.2-bin/lib/jackson-core-2.15.2.jar",
-    "from": "/components/pkg:maven/com.fasterxml.jackson.core/jackson-core@/apache-zookeeper-3.8.3-bin/lib/jackson-core-2.15.2.jar"
-  },
-  {
-    "op": "move",
-    "path": "/components/pkg:maven/com.fasterxml.jackson.core/jackson-databind@/apache-zookeeper-3.9.2-bin/lib/jackson-databind-2.15.2.jar",
-    "from": "/components/pkg:maven/com.fasterxml.jackson.core/jackson-databind@/apache-zookeeper-3.8.3-bin/lib/jackson-databind-2.15.2.jar"
-  },
-  {
-    "op": "move",
-    "path": "/components/pkg:maven/commons-cli/commons-cli@/apache-zookeeper-3.9.2-bin/lib/commons-cli-1.5.0.jar",
-    "from": "/components/pkg:maven/commons-cli/commons-cli@/apache-zookeeper-3.8.3-bin/lib/commons-cli-1.5.0.jar"
-  },
-  {
-    "op": "move",
-    "path": "/components/pkg:maven/commons-io/commons-io@/apache-zookeeper-3.9.2-bin/lib/commons-io-2.11.0.jar",
-    "from": "/components/pkg:maven/commons-io/commons-io@/apache-zookeeper-3.8.3-bin/lib/commons-io-2.11.0.jar"
-  },
-  {
-    "op": "move",
-    "path": "/components/pkg:maven/io.dropwizard.metrics/metrics-core@/apache-zookeeper-3.9.2-bin/lib/metrics-core-4.1.12.1.jar",
-    "from": "/components/pkg:maven/io.dropwizard.metrics/metrics-core@/apache-zookeeper-3.8.3-bin/lib/metrics-core-4.1.12.1.jar"
-  },
-  {
-    "op": "move",
-    "path": "/components/pkg:maven/io.prometheus/simpleclient@/apache-zookeeper-3.9.2-bin/lib/simpleclient-0.9.0.jar",
-    "from": "/components/pkg:maven/io.prometheus/simpleclient@/apache-zookeeper-3.8.3-bin/lib/simpleclient-0.9.0.jar"
-  },
-  {
-    "op": "move",
-    "path": "/components/pkg:maven/io.prometheus/simpleclient_common@/apache-zookeeper-3.9.2-bin/lib/simpleclient_common-0.9.0.jar",
-    "from": "/components/pkg:maven/io.prometheus/simpleclient_common@/apache-zookeeper-3.8.3-bin/lib/simpleclient_common-0.9.0.jar"
-  },
-  {
-    "op": "move",
-    "path": "/components/pkg:maven/io.prometheus/simpleclient_hotspot@/apache-zookeeper-3.9.2-bin/lib/simpleclient_hotspot-0.9.0.jar",
-    "from": "/components/pkg:maven/io.prometheus/simpleclient_hotspot@/apache-zookeeper-3.8.3-bin/lib/simpleclient_hotspot-0.9.0.jar"
-  },
-  {
-    "op": "move",
-    "path": "/components/pkg:maven/io.prometheus/simpleclient_servlet@/apache-zookeeper-3.9.2-bin/lib/simpleclient_servlet-0.9.0.jar",
-    "from": "/components/pkg:maven/io.prometheus/simpleclient_servlet@/apache-zookeeper-3.8.3-bin/lib/simpleclient_servlet-0.9.0.jar"
-  },
-  {
-    "op": "move",
-    "path": "/components/pkg:maven/javax.servlet/javax.servlet-api@/apache-zookeeper-3.9.2-bin/lib/javax.servlet-api-3.1.0.jar",
-    "from": "/components/pkg:maven/javax.servlet/javax.servlet-api@/apache-zookeeper-3.8.3-bin/lib/javax.servlet-api-3.1.0.jar"
-  },
-  {
-    "op": "move",
-    "path": "/components/pkg:maven/jline/jline@/apache-zookeeper-3.9.2-bin/lib/jline-2.14.6.jar",
-    "from": "/components/pkg:maven/jline/jline@/apache-zookeeper-3.8.3-bin/lib/jline-2.14.6.jar"
-  },
-  {
-    "op": "move",
-    "path": "/components/pkg:maven/org.apache.yetus/audience-annotations@/apache-zookeeper-3.9.2-bin/lib/audience-annotations-0.12.0.jar",
-    "from": "/components/pkg:maven/org.apache.yetus/audience-annotations@/apache-zookeeper-3.8.3-bin/lib/audience-annotations-0.12.0.jar"
-  },
-  {
-    "op": "move",
-    "path": "/components/pkg:maven/org.jctools/jctools-core@/apache-zookeeper-3.9.2-bin/lib/netty-common-4.1.105.Final.jar",
-    "from": "/components/pkg:maven/org.jctools/jctools-core@/apache-zookeeper-3.8.3-bin/lib/netty-common-4.1.94.Final.jar"
-  },
-  {
-    "op": "move",
-    "path": "/components/pkg:maven/org.slf4j/slf4j-api@/apache-zookeeper-3.9.2-bin/lib/slf4j-api-1.7.30.jar",
-    "from": "/components/pkg:maven/org.slf4j/slf4j-api@/apache-zookeeper-3.8.3-bin/lib/slf4j-api-1.7.30.jar"
-  },
-  {
-    "op": "move",
-    "path": "/components/pkg:maven/org.xerial.snappy/snappy-java@/apache-zookeeper-3.9.2-bin/lib/snappy-java-1.1.10.5.jar",
-    "from": "/components/pkg:maven/org.xerial.snappy/snappy-java@/apache-zookeeper-3.8.3-bin/lib/snappy-java-1.1.10.5.jar"
   },
   {
     "op": "replace",
