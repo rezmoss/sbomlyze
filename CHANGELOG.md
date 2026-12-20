@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.1](https://github.com/rezmoss/sbomlyze/compare/v0.9.0...v0.9.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* bump Go to 1.26.12 for stdlib vulns ([fd568cd](https://github.com/rezmoss/sbomlyze/commit/fd568cd573036622ec85bf3bb4a0752d6bdb9929))
+* bump Go to 1.26.12 for stdlib vulns ([455fd61](https://github.com/rezmoss/sbomlyze/commit/455fd610a09fb6dade037ec3e2920efb236f4ba9))
+
 ## [0.9.0](https://github.com/rezmoss/sbomlyze/compare/v0.8.1...v0.9.0) (2026-12-06)
 
 
