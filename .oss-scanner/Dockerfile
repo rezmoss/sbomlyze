@@ -8,7 +8,7 @@
 FROM node:24-bookworm-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9ed5ab39e11cf6c70e9 AS node
 
 # The Go line go.mod and CI (setup-go with go-version-file) use. The image has git and gcc, which -race needs.
-FROM golang:1.25-bookworm@sha256:3b4a11519ad929d1e1d261a12cff056f0c85b735253d7d861346b9c6f8b36437
+FROM golang:1.27-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 
 # scanner contract: the checkout lives inside the image, at /src
