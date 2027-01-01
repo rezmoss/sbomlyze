@@ -5,7 +5,7 @@
 
 # Node runtime for the GitHub Action under action/ (action.yml runs it with node24).
 # Images pinned by multi-platform digest; Dependabot (docker, /.oss-scanner) bumps them.
-FROM node:24-bookworm-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9ed5ab39e11cf6c70e9 AS node
+FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS node
 
 # The Go line go.mod and CI (setup-go with go-version-file) use. The image has git and gcc, which -race needs.
 FROM golang:1.25-bookworm@sha256:3b4a11519ad929d1e1d261a12cff056f0c85b735253d7d861346b9c6f8b36437
